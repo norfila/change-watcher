@@ -87,7 +87,9 @@ svg { flex-shrink: 0; }
 .tabs-end .facts { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
 .tabs-end .app-select { flex-shrink: 0; }
 .columns { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr); }
-.columns.is-wide { grid-template-columns: minmax(0, 1fr); }
+.columns.is-wide, .columns.is-expanded { grid-template-columns: minmax(0, 1fr); }
+.columns.is-expanded .list { display: none; }
+.columns.is-split { grid-template-columns: minmax(250px, 1fr) minmax(0, 3fr); }
 .list { overflow-y: auto; padding: 12px 12px 72px; min-width: 0; }
 
 .filter { display: flex; align-items: center; gap: 8px; padding: 0 10px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); color: var(--secondary); position: relative; }

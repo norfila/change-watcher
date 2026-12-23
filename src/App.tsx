@@ -94,6 +94,7 @@ export default function App() {
     {project
       ? <ProjectPage key={project.id} project={project} preferences={state.preferences} sinceLook={overviews[project.id]} refresh={refresh} first={open.first} onRefresh={reload}
           onRemove={() => setDialog('remove')}
+          onLayout={layout => void save(backend.savePreferences({ ...state.preferences, layout }))}
           onStar={path => void save(backend.setStarred(project.id, project.starred.includes(path) ? project.starred.filter(p => p !== path) : [...project.starred, path]))}
           onSeenAll={overview => setSeen(project, seenAll(project.seen, overview, Math.floor(Date.now() / 1000)), t('markedAll', { name: project.name }))}
           onSeenFile={(overview, change) => setSeen(project, seenFile(project.seen, overview, change), t('markedFile', { name: splitPath(change.path).name }))} />

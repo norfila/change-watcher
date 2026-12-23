@@ -21,7 +21,15 @@
 .line.is-added { border-color: var(--added); background: color-mix(in srgb, var(--added-bg) 45%, transparent); }
 .line.is-removed { border-color: var(--removed); background: color-mix(in srgb, var(--removed-bg) 45%, transparent); }
 .line.is-edited { border-color: var(--accent); }
-.line.is-added ins, .line.is-removed del { background: none; }
+.line.is-added:not(.is-partly) ins, .line.is-removed:not(.is-partly) del { background: none; }
 .line.is-removed del { text-decoration: none; }
 .gap { display: flex; align-items: center; gap: 8px; width: 100%; margin: 4px 0; padding: 4px 16px 4px 28px; background: var(--surface); color: var(--secondary); font: 12px/1.6 'Segoe UI', system-ui, sans-serif; }
 .gap:hover { color: var(--text); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pair > :first-child { border-right: 1px solid var(--border); }
+.pair .line { grid-template-columns: 40px 16px minmax(0, 1fr); padding-right: 10px; height: 100%; }
+.pair.is-titles { position: sticky; top: -8px; z-index: 1; margin-top: -8px; border-bottom: 1px solid var(--border); background: var(--panel); color: var(--secondary); font: 600 12px/1.6 'Segoe UI', system-ui, sans-serif; }
+.pair.is-titles > span { padding: 5px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.half { min-width: 0; }
+.half.is-blank { background: repeating-linear-gradient(135deg, var(--surface) 0 1px, transparent 1px 7px); }
+.rows[data-marking='left'] .is-right .text, .rows[data-marking='right'] .is-left .text { user-select: none; }

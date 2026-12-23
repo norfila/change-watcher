@@ -17,6 +17,8 @@ pub struct Preferences {
     pub language: String,
     /// "system", "light" or "dark".
     pub theme: String,
+    /// How two versions are shown: "inline" or "split" (side by side).
+    pub layout: String,
     pub watched: Vec<String>,
     pub routine: Vec<String>,
 }
@@ -27,6 +29,7 @@ impl Default for Preferences {
         Self {
             language: "system".into(),
             theme: "system".into(),
+            layout: "inline".into(),
             watched: list(&["Rules/", "Skills/", "AGENTS.md", "CLAUDE.md"]),
             routine: list(&["HANDOVER.md", "BACKLOG.md", "DECISIONS.md", "_trash/", "*.lock", "package-lock.json"]),
         }
@@ -131,6 +134,14 @@ mod tests {
         assert_eq!((again.state.projects.len(), again.state.preferences.theme.as_str()), (1, "dark"));
         assert_eq!(fs::read_dir(own).unwrap().count(), 1);
         assert_eq!(fs::read_dir(other).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn settings_from_an_older_version_still_load() {
+        let temp = tempfile::tempdir().unwrap();
+        fs::write(temp.path().join("settings.json"), r#"{"preferences":{"language":"de","theme":"dark"},"projects":[]}"#).unwrap();
+        let preferences = Store::open(temp.path().into()).state.preferences;
+        assert_eq!((preferences.language.as_str(), preferences.layout.as_str()), ("de", "inline"));
     }
 
     #[test]

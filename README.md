@@ -4,7 +4,7 @@ A desktop app that shows what changed in your projects since you last looked. It
 
 - **Since your last look:** many commits to one file become one comparison. "Mark all as seen" sets a new starting point.
 - **Watched files:** rules, skills and other files you star are always at the top.
-- **Compare:** with your last look, the previous version or any older one, word by word.
+- **Compare:** with your last look, the previous version or any older one, word by word, in one text or side by side.
 - **Recent work:** commits joined into blocks of work.
 - **Heat map:** which files or folders change most, by day.
 

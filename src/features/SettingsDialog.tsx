@@ -26,6 +26,6 @@ export function SettingsDialog({ preferences, onSave, onClose }: { preferences: 
       <label className="field"><span>{t('prefs.routine')}</span><small>{t('prefs.routineHint')}</small><textarea rows={5} spellCheck={false} value={routine} onChange={event => setRoutine(event.target.value)} /></label>
       <p className="message note">{t('prefs.readOnly')}</p>
     </div>
-    <footer><Button onClick={onClose}>{t('cancel')}</Button><Button primary onClick={() => onSave({ language, theme, watched: lines(watched), routine: lines(routine) })}>{t('prefs.save')}</Button></footer>
+    <footer><Button onClick={onClose}>{t('cancel')}</Button><Button primary onClick={() => onSave({ ...preferences, language, theme, watched: lines(watched), routine: lines(routine) })}>{t('prefs.save')}</Button></footer>
   </Dialog>;
 }

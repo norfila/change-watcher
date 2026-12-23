@@ -24,3 +24,24 @@ export function foldUnchanged(rows: Row[], context = 3): Part[] {
   }
   return parts;
 }
+
+export interface Pair { left: Row | null; right: Row | null }
+
+/** Lines up both versions: removed and added lines of one change share rows, and the shorter side stays empty. */
+export function sideBySide(rows: Row[]): Pair[] {
+  const pairs: Pair[] = [];
+  let removed: Row[] = [];
+  let added: Row[] = [];
+  const flush = () => {
+    for (let n = 0; n < Math.max(removed.length, added.length); n += 1) pairs.push({ left: removed[n] ?? null, right: added[n] ?? null });
+    removed = [];
+    added = [];
+  };
+  for (const row of rows) {
+    if (row.new === null) removed.push(row);
+    else if (row.old === null) added.push(row);
+    else { flush(); pairs.push({ left: row, right: row }); }
+  }
+  flush();
+  return pairs;
+}

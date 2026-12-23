@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { matches } from './patterns.ts';
 import { areaOf, groupIntoBlocks, heatMap } from './history.ts';
-import { foldUnchanged } from './rows.ts';
+import { foldUnchanged, sideBySide } from './rows.ts';
 import { seenAll, seenFile } from './seen.ts';
 import type { Change, Commit, Overview, Row } from './types.ts';
 
@@ -59,4 +59,12 @@ test('marking as seen keeps what was ticked off and remembers uncommitted files'
   const seen = { at: null, commit: null, files: { 'ticked.md': mark('t'), 'done.md': mark('earlier') } };
   assert.deepEqual(seenAll(seen, overview, 5), { at: 5, commit: 'head', files: { 'ticked.md': { fingerprint: 't', commit: 'head' }, 'open.md': { fingerprint: 'new open.md', commit: 'head' } } });
   assert.deepEqual(seenFile(seen, overview, overview.changes[1]).files['done.md'], { fingerprint: 'new done.md', commit: 'head' });
+});
+
+test('side by side puts both versions of a change next to each other', () => {
+  const row = (old: number | null, now: number | null): Row => ({ old, new: now, segments: [] });
+  const rows = [row(1, 1), row(2, null), row(3, null), row(null, 2), row(4, 3), row(null, 4)];
+  const pairs = sideBySide(rows);
+  assert.deepEqual(pairs.map(p => [p.left?.old ?? null, p.right?.new ?? null]), [[1, 1], [2, 2], [3, null], [4, 3], [null, 4]]);
+  assert.deepEqual(pairs.flatMap(p => p.left ?? []).map(r => r.old), [1, 2, 3, 4]);
 });

@@ -1,4 +1,5 @@
-export interface Preferences { language: string; theme: string; watched: string[]; routine: string[] }
+export type Layout = 'inline' | 'split';
+export interface Preferences { language: string; theme: string; layout: Layout; watched: string[]; routine: string[] }
 export interface FileMark { fingerprint: string; commit: string | null }
 export interface Seen { at: number | null; commit: string | null; files: Record<string, FileMark> }
 export interface Project { id: string; name: string; path: string; starred: string[]; seen: Seen }

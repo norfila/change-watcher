@@ -20,7 +20,8 @@
   "recent": { "range": "Zeitraum", "empty": "Keine Commits in dieser Zeit.", "topFolder": "Projektordner", "cut": "Nur die neuesten {{count}} Commits werden angezeigt.", "merge": "Merge", "more_one": "und {{count}} weitere Datei", "more_other": "und {{count}} weitere Dateien", "with": "mit {{names}}" },
   "heat": { "files": "Dateien", "folders": "Ordner", "show": "Anzeigen", "hideRoutine": "Routine-Notizen ausblenden", "cell_one": "{{path}}, {{day}}: {{count}} Commit", "cell_other": "{{path}}, {{day}}: {{count}} Commits", "total": "Summe", "empty": "Keine Commits in dieser Zeit.", "name": "Name" },
   "compare": {
-    "pick": "Wähle eine Datei, um zu sehen, was sich geändert hat.", "with": "Vergleichen mit", "now": "jetzt",
+    "pick": "Wähle eine Datei, um zu sehen, was sich geändert hat.", "with": "Vergleichen mit", "now": "jetzt", "before": "Vor diesem Commit", "after": "Nach diesem Commit",
+    "layout": "Aufteilung", "inline": "In einem Text", "split": "Nebeneinander", "expand": "Dateiliste ausblenden", "showList": "Dateiliste einblenden",
     "start": "Beginn des Vergleichs", "seen": "Mein letzter Blick", "previous": "Vorherige Version", "commit": "Nur dieser Commit: {{subject}}", "nothing": "Nichts (ganze Datei zeigen)",
     "edited_one": "{{count}} Zeile bearbeitet", "edited_other": "{{count}} Zeilen bearbeitet", "added": "{{count}} hinzugefügt", "removed": "{{count}} entfernt",
     "gap_one": "{{count}} unveränderte Zeile", "gap_other": "{{count}} unveränderte Zeilen",

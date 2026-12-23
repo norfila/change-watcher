@@ -20,7 +20,8 @@
   "recent": { "range": "Time range", "empty": "No commits in this time.", "topFolder": "Project folder", "cut": "Only the newest {{count}} commits are shown.", "merge": "merge", "more_one": "and {{count}} more file", "more_other": "and {{count}} more files", "with": "with {{names}}" },
   "heat": { "files": "Files", "folders": "Folders", "show": "Show", "hideRoutine": "Hide routine notes", "cell_one": "{{path}}, {{day}}: {{count}} commit", "cell_other": "{{path}}, {{day}}: {{count}} commits", "total": "Total", "empty": "No commits in this time.", "name": "Name" },
   "compare": {
-    "pick": "Choose a file to see what changed.", "with": "Compare with", "now": "now",
+    "pick": "Choose a file to see what changed.", "with": "Compare with", "now": "now", "before": "Before this commit", "after": "After this commit",
+    "layout": "Layout", "inline": "In one text", "split": "Side by side", "expand": "Hide the file list", "showList": "Show the file list",
     "start": "Start of the comparison", "seen": "My last look", "previous": "Previous version", "commit": "Only this commit: {{subject}}", "nothing": "Nothing (show the whole file)",
     "edited_one": "{{count}} line edited", "edited_other": "{{count}} lines edited", "added": "{{count}} added", "removed": "{{count}} removed",
     "gap_one": "{{count}} unchanged line", "gap_other": "{{count}} unchanged lines",

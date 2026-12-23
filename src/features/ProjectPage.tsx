@@ -5,7 +5,7 @@ import { Button, IconButton, Message } from '../components/Controls.tsx';
 import { Select } from '../components/Select.tsx';
 import { backend } from '../lib/backend.ts';
 import { dateTime, number } from '../lib/format.ts';
-import type { Change, Overview, Preferences, Project } from '../lib/types.ts';
+import type { Change, Layout, Overview, Preferences, Project } from '../lib/types.ts';
 import { useLoad, type Loaded } from '../lib/useLoad.ts';
 import { ChangesView } from './ChangesView.tsx';
 import { ComparePane } from './ComparePane.tsx';
@@ -17,16 +17,17 @@ const VIEWS = ['changes', 'recent', 'heat'] as const;
 
 interface Props {
   project: Project; preferences: Preferences; sinceLook: Loaded<Overview> | undefined; refresh: number; first: Selection | null;
-  onRefresh: () => void; onStar: (path: string) => void; onRemove: () => void;
+  onRefresh: () => void; onStar: (path: string) => void; onRemove: () => void; onLayout: (layout: Layout) => void;
   onSeenAll: (overview: Overview) => void; onSeenFile: (overview: Overview, change: Change) => void;
 }
 
-export function ProjectPage({ project, preferences, sinceLook, refresh, first, onRefresh, onStar, onRemove, onSeenAll, onSeenFile }: Props) {
+export function ProjectPage({ project, preferences, sinceLook, refresh, first, onRefresh, onStar, onRemove, onLayout, onSeenAll, onSeenFile }: Props) {
   const { t } = useTranslation();
   const [view, setView] = useState<(typeof VIEWS)[number]>('changes');
   const [start, setStart] = useState('seen');
   const [range, setRange] = useState('14');
   const [selection, setSelection] = useState<Selection | null>(first);
+  const [expanded, setExpanded] = useState(false);
   useEffect(() => { if (first) { setSelection(first); setView('changes'); setStart('seen'); } }, [first]);
 
   const days = start === 'seen' ? null : Number(start);
@@ -36,6 +37,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
   const { data } = overview;
   const lastDays = (count: number) => ({ value: String(count), label: t('start.days', { count }) });
   const wide = view === 'heat' && !selection;
+  const shape = wide ? 'is-wide' : selection && expanded ? 'is-expanded' : preferences.layout === 'split' ? 'is-split' : '';
 
   return <main className="page">
     <header className="page-head">
@@ -56,7 +58,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
             { value: 'seen', label: project.seen.at ? t('start.seen', { date: dateTime(project.seen.at) }) : t('start.never') }, lastDays(1), lastDays(7), lastDays(30)]} /></>
         : <Select label={t('recent.range')} value={range} onChange={setRange} options={[7, 14, 30].map(lastDays)} />}</span>
     </nav>
-    <div className={`columns ${wide ? 'is-wide' : ''}`}>
+    <div className={`columns ${shape}`}>
       <div className="list">
         {view === 'changes'
           ? overview.error ? <Message tone="error">{t(`error.${overview.error}`)}</Message>
@@ -68,7 +70,8 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
           : view === 'recent' ? <RecentView recent={recent.data} selection={selection} onSelect={setSelection} />
           : <HeatView recent={recent.data} days={Number(range)} preferences={preferences} selection={selection} onSelect={setSelection} />}
       </div>
-      {!wide && <ComparePane projectId={project.id} selection={selection} sinceLastLook={start === 'seen' && project.seen.at !== null} refresh={refresh} onClose={() => setSelection(null)} />}
+      {!wide && <ComparePane projectId={project.id} selection={selection} sinceLastLook={start === 'seen' && project.seen.at !== null} refresh={refresh}
+        layout={preferences.layout} onLayout={onLayout} expanded={expanded} onExpand={() => setExpanded(!expanded)} onClose={() => { setSelection(null); setExpanded(false); }} />}
     </div>
   </main>;
 }
