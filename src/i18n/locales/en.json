@@ -7,8 +7,9 @@
   "added_one": "{{count}} project added.", "added_other": "{{count}} projects added.",
   "skipped": "Not added: {{list}}",
   "start": { "label": "Compare with", "seen": "My last look, {{date}}", "never": "Never looked: last 7 days", "days_one": "Last 24 hours", "days_other": "Last {{count}} days" },
-  "removedHint_one": "{{formatted}} line removed or rewritten since then, over all commits", "removedHint_other": "{{formatted}} lines removed or rewritten since then, over all commits",
-  "newFile": { "note_one": "This file is new since then, so all of it counts as added. It was changed {{count}} more time after it was created.", "note_other": "This file is new since then, so all of it counts as added. It was changed {{count}} more times after it was created.", "show": "Compare with its first version" },
+  "lines": "{{added}} lines added, {{removed}} removed. A reworded line counts as both.", "cutLater": "Shown as new. Since it was created, lines were removed from it as well.",
+  "fileView": { "label": "Arrange files", "list": "As a list", "tree": "By folder", "fold": "Fold all folders", "unfold": "Unfold all folders" },
+  "newFile": { "note_one": "This file is new since then, so all of it counts as added. It was changed {{count}} more time after it was created.", "note_other": "This file is new since then, so all of it counts as added. It was changed {{count}} more times after it was created.", "cut": "Lines were removed or reworded along the way.", "show": "Compare with its first version" },
   "resize": { "hint": "Drag to resize, double-click to reset", "sidebar": "Width of the sidebar", "list": "Width of the file list", "split": "Width of the file list", "watched": "Width of the watched files" },
   "startLost": "The commit from your last look no longer exists because the history was rewritten. The last 7 days are shown instead.",
   "summary": { "commits_one": "{{count}} commit", "commits_other": "{{count}} commits", "files_one": "{{count}} file changed", "files_other": "{{count}} files changed", "uncommitted": "{{count}} uncommitted", "unread": "{{count}} never opened", "noBranch": "no branch" },
@@ -23,7 +24,7 @@
   "unread": { "note": "On {{date}} this file was marked as seen without being opened. It is compared with the version from before that.", "forget": "Take off this list", "clear": "Clear this list", "all": "The list", "forgotten": "{{name}} is done." },
   "keys": {
     "open": "Keyboard shortcuts (?)", "title": "Keyboard shortcuts", "noMarkAll": "“Mark all as seen” has no key on purpose, so that it stays a deliberate step.",
-    "move": { "keys": "↑ | ↓", "text": "Previous or next file" }, "seen": { "keys": "Enter", "text": "Mark as seen, go to the next file" },
+    "move": { "keys": "↑ | ↓", "text": "Previous or next file" }, "fold": { "keys": "← | →", "text": "Fold or unfold the folder (when arranged by folder)" }, "seen": { "keys": "Enter", "text": "Mark as seen, go to the next file" },
     "step": { "keys": "F8 | Shift + F8", "text": "Next or previous change in the file" }, "scroll": { "keys": "Space | Shift + Space", "text": "Scroll the comparison" },
     "star": { "keys": "S", "text": "Watch the file, or stop watching it" }, "pin": { "keys": "P", "text": "Pin the marked sentence" }, "filter": { "keys": "Ctrl + F", "text": "Filter files" },
     "close": { "keys": "Esc", "text": "Close the comparison" }, "undo": { "keys": "Ctrl + Z", "text": "Undo, as long as the notice is shown" }, "help": { "keys": "?", "text": "Show this overview" }
@@ -37,7 +38,7 @@
     "pick": "Choose a file to see what changed.", "with": "Compare with", "now": "now", "before": "Before this commit", "after": "After this commit",
     "layout": "Layout", "inline": "In one text", "split": "Side by side", "expand": "Hide the file list", "showList": "Show the file list",
     "start": "Start of the comparison", "seen": "My last look", "unread": "Before it was marked", "step": "Change {{now}} of {{of}}", "nextChange": "Next change (F8)", "previousChange": "Previous change (Shift + F8)", "previous": "Previous version", "commit": "Only this commit: {{subject}}", "nothing": "Nothing (show the whole file)",
-    "edited_one": "{{count}} line edited", "edited_other": "{{count}} lines edited", "added": "{{count}} added", "removed": "{{count}} removed",
+    "none": "Did not exist yet (new file)",
     "gap_one": "{{count}} unchanged line", "gap_other": "{{count}} unchanged lines",
     "same": "No difference between these two versions.", "binary": "This is not a text file, so it can't be compared.", "tooLarge": "This file is too large to compare (over 1 MB).", "protected": "Files with keys or passwords are listed, but their contents are never shown.",
     "line": "Line"
@@ -56,7 +57,7 @@
   "news": {
     "title": "News", "readAt": "read at {{time}}", "projects_one": "{{count}} project", "projects_other": "{{count}} projects",
     "commits_one": "{{formatted}} commit in {{projects}} since your last look", "commits_other": "{{formatted}} commits in {{projects}} since your last look",
-    "files_one": "{{count}} file", "files_other": "{{count}} files", "uncommitted": "Not committed yet", "watched": "Watched: {{names}}",
+    "files_one": "{{count}} file", "files_other": "{{count}} files", "uncommitted": "Not committed yet", "subjects": "Commits", "watched": "Watched files",
     "report": "New in {{name}}", "reportChanged": "{{name}} was changed", "noHeading": "Without a heading",
     "loading_one": "Reading {{count}} project …", "loading_other": "Reading {{count}} projects …", "nothing": "Nothing new since your last look.", "quiet": "Nothing new in:",
     "cut": "Only the newest 2,000 commits of a project are shown.", "source": "Titles and reports are the agents' own words. What they did not write down is not here.",

@@ -6,22 +6,33 @@
 .feed-quiet { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .link { padding: 2px 0; color: var(--accent); font-size: 13px; }
 .link:hover { text-decoration: underline; }
-.story { padding: 12px 0 14px; border-bottom: 1px solid var(--border); }
-.story-head { display: grid; gap: 1px; width: calc(100% + 16px); margin: 0 -8px; padding: 3px 8px; border-radius: var(--radius); }
+.story { container: story / inline-size; margin-top: 12px; padding: 10px 16px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+.feed-day + .story { margin-top: 6px; }
+.story-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-items: baseline; width: calc(100% + 16px); margin: 0 -8px; padding: 3px 8px; border-radius: var(--radius); }
+.story-head .facts { grid-column: 1 / -1; }
 .story-head:hover, .entry-head:hover, .report-head:hover { background: var(--surface); }
 .story-title { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .story-area { margin-left: 10px; font-size: 14px; font-weight: 400; }
-.subjects { margin-top: 5px; display: grid; gap: 3px; }
+.story-time { color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+.part { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 4px 16px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.part-label { color: var(--secondary); font-size: 13px; line-height: 21px; overflow-wrap: anywhere; }
+@container story (max-width: 520px) { .part { grid-template-columns: minmax(0, 1fr); } }
+.subjects { display: grid; gap: 4px; }
 .subjects li { position: relative; padding-left: 14px; overflow-wrap: anywhere; }
 .subjects li::before { content: ''; position: absolute; left: 2px; top: .65em; width: 4px; height: 4px; border-radius: 50%; background: var(--border-strong); }
-.story-watched { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--amber); font-size: 13px; overflow-wrap: anywhere; }
-.story-watched svg { align-self: center; }
-.story.is-open { padding: 0; border: 0; }
-.story.is-open .story-head { grid-template-columns: max-content max-content minmax(0, 1fr); align-items: baseline; gap: 12px; }
+.part-files { margin: -2px -8px 0; }
+.part-files .row-main { padding-block: 2px; }
+.part-files svg { color: var(--amber); }
+.open-work { display: grid; grid-template-columns: fit-content(40%) max-content minmax(0, 1fr); column-gap: 14px; margin-top: 6px; padding: 6px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+.story.is-open { container: none; display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.story.is-open + .story.is-open { border-top: 1px solid var(--border); }
+.story.is-open > * { grid-column: 1 / -1; }
+.story.is-open .story-head { grid-template-columns: subgrid; padding-block: 7px; }
+.story.is-open .story-head .facts { grid-column: auto; }
 .story.is-open .story-title { font-size: 14px; }
 .story-files { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); font-size: 13px; }
-.report { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--border); }
-.report-head { display: inline-flex; align-items: center; gap: 6px; padding: 1px 6px 1px 4px; border-radius: 6px; color: var(--secondary); font-size: 13px; }
+.report-head { display: inline-flex; align-items: baseline; gap: 6px; margin-left: -4px; padding: 0 4px; border-radius: 6px; color: var(--secondary); }
+.report-head svg { align-self: flex-start; margin-top: 4px; }
 .entry-head { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 2px 4px; border-radius: 6px; }
 .entry-head svg { align-self: flex-start; margin-top: 4px; color: var(--secondary); }
 .entry-text { min-width: 0; display: grid; }
@@ -32,6 +43,8 @@
 .watched h2 { margin-bottom: 2px; }
 .watched h3 { margin-top: 12px; font-size: 14px; font-weight: 600; }
 .watched ul { margin: 2px -8px 0; }
+.watched .file-name { flex-direction: column; gap: 0; }
+.watched .file-name .folder { max-width: 100%; }
 .watched .message { padding: 8px 0; }
 @media (max-width: 1080px) {
   .news { grid-template-columns: minmax(0, 1fr) 0 var(--watched, 236px); }

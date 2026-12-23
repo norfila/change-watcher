@@ -4,7 +4,8 @@ import { matches } from './patterns.ts';
 import { areaOf, groupIntoBlocks, heatMap } from './history.ts';
 import { foldUnchanged, sideBySide } from './rows.ts';
 import { forgetUnread, openedFile, receipt, seenAll, seenFile, settled } from './seen.ts';
-import { newEntries, plain, storiesOf } from './news.ts';
+import { newEntries, plain, shortSubject, storiesOf } from './news.ts';
+import { foldersOf, treeRows } from './tree.ts';
 import { groupOf } from './watched.ts';
 import type { Change, Commit, Overview, Row, Seen } from './types.ts';
 
@@ -147,4 +148,20 @@ test('news: new text of a report by heading', () => {
   assert.match(entries[2].text[1], /^… (word )+was always done( word)+ …$/);
   assert.equal(entries[2].text.length, 2);
   assert.equal(plain('1. **a** __b__'), 'a b');
+});
+
+test('files stand in their folders, and a folder with only one folder shares its row', () => {
+  const files = ['b.md', 'Skills/git/SKILL.md', 'Skills/git/refs/x.md', 'Rules/z.md', 'Rules/a.md', 'app/src/main/A.kt'].map(path => ({ path }));
+  const show = (open: (path: string) => boolean) => treeRows(files, open).map(row => `${' '.repeat(row.depth)}${row.kind === 'file' ? row.file.path.split('/').at(-1) : `${row.label} ${row.files}`}`);
+  assert.deepEqual(show(() => true), ['app/src/main 1', ' A.kt', 'Rules 2', ' a.md', ' z.md', 'Skills/git 2', ' refs 1', '  x.md', ' SKILL.md', 'b.md']);
+  assert.deepEqual(show(path => path === 'Skills/git'), ['app/src/main 1', 'Rules 2', 'Skills/git 2', ' refs 1', ' SKILL.md', 'b.md']);
+  assert.deepEqual([foldersOf('a/b/c.md'), foldersOf('c.md')], [['a', 'a/b'], []]);
+});
+
+test('a title does not repeat the name in the heading', () => {
+  assert.equal(shortSubject('Paper-Boat: device runs', 'Projects/Paper-Boat'), 'device runs');
+  assert.equal(shortSubject('paper-boat: device runs', 'Paper-Boat'), 'device runs');
+  assert.equal(shortSubject('Paper-Boat: device runs', 'Projects/Other'), 'Paper-Boat: device runs');
+  assert.equal(shortSubject('fix: a', ''), 'fix: a');
+  assert.equal(shortSubject('Other: ', 'Other'), 'Other: ');
 });

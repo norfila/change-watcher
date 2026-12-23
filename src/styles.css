@@ -93,11 +93,14 @@ svg { flex-shrink: 0; }
 .columns.is-expanded .list { display: none; }
 .columns.is-split { grid-template-columns: var(--list, minmax(250px, 1fr)) 0 minmax(0, 3fr); }
 .list:focus { outline: 0; }
-.list { overflow-y: auto; padding: 12px 12px 72px; min-width: 0; }
+.list { container: files / inline-size; overflow-y: auto; padding: 12px 12px 72px; min-width: 0; }
 
 .filter { display: flex; align-items: center; gap: 8px; padding: 0 10px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); color: var(--secondary); position: relative; }
 .filter:focus-within { border-color: var(--accent); }
 .filter input { flex: 1; min-width: 0; padding: 6px 0; border: 0; outline: 0; background: none; color: var(--text); }
+.list-tools { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.list-tools .filter { flex: 1; min-width: 0; margin: 0; }
+.segmented .is-icon { display: grid; place-items: center; width: 30px; height: 28px; padding: 0; }
 .group { margin-bottom: 10px; }
 .group > .button { margin: 6px 0 0 4px; }
 .group-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 6px; border-radius: var(--radius); font-weight: 600; }
@@ -110,13 +113,29 @@ button.row-main:hover { background: var(--surface); }
 .row-main[aria-current] { background: var(--selection); }
 .file-name { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: baseline; overflow: hidden; white-space: nowrap; }
 .file-name .name { flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.file-name .folder { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--secondary); font-size: 12px; }
+/* Right to left only moves the cut to the beginning; the text itself stands in a <bdi>. */
+.file-name .folder { min-width: 0; overflow: hidden; text-overflow: ellipsis; direction: rtl; color: var(--secondary); font-size: 12px; }
 .tag { padding: 0 7px; border-radius: 5px; background: var(--surface); color: var(--secondary); font-size: 12px; white-space: nowrap; }
 .tag.is-added, .tag.is-untracked { background: var(--added-bg); color: var(--added); }
 .tag.is-deleted, .tag.is-conflict { background: var(--removed-bg); color: var(--removed); }
 .tag.is-open { background: var(--amber-bg); color: var(--amber); }
-.removed-lines { color: var(--removed); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.line-counts { display: inline-flex; gap: 6px; color: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.line-counts .is-added { color: var(--added); }
+.line-counts .is-removed { color: var(--removed); }
+.list .line-counts { display: grid; grid-template-columns: minmax(34px, auto) minmax(24px, auto); text-align: right; }
+.cut-later { display: grid; color: var(--removed); }
+.list .row-main > .times:not(:empty) { min-width: 24px; text-align: right; }
+.list .row-main > .line-counts + .times { min-width: 24px; }
+@container files (max-width: 480px) { .group .row-main > .line-counts + .times { display: none; } }
+@container files (max-width: 340px) { .row-main > .line-counts + .times { display: none; } }
+@container files (max-width: 280px) { .row-main > .tag { display: none; } }
 .times { color: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tree .row, .folder-row { padding-left: calc(var(--depth) * 16px); }
+.folder-row { display: flex; align-items: center; gap: 6px; width: 100%; padding-block: 5px; padding-right: 8px; border-radius: var(--radius); }
+.folder-row > svg { margin-left: 6px; color: var(--secondary); }
+.folder-row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.folder-row:hover { background: var(--surface); }
+.folder-row .count { font-size: 12px; }
 .star, .tick { opacity: 0; width: 26px; }
 .row:hover .star, .row:hover .tick, .row:focus-within .star, .row:focus-within .tick, .star.is-on, .star.is-rule { opacity: 1; }
 .star.is-on svg { fill: var(--amber); color: var(--amber); }
@@ -131,9 +150,13 @@ button.row-main:hover { background: var(--surface); }
 .block-subject, .block-facts, .commit-facts { color: var(--secondary); font-size: 13px; }
 .block-facts { display: grid; justify-items: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .block ol { margin: 2px 0 10px 14px; border-left: 2px solid var(--border); }
-.commit { padding: 7px 0 7px 12px; }
-.commit-subject { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
-.commit ul { margin-left: -8px; }
+.commit { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 10px 0 10px 12px; }
+.commit + .commit { border-top: 1px solid var(--border); }
+.commit-time { color: var(--secondary); font-size: 13px; line-height: 21px; text-align: right; font-variant-numeric: tabular-nums; }
+.commit-subject { display: flex; gap: 8px; align-items: baseline; font-weight: 600; overflow-wrap: anywhere; }
+.commit ul { margin: 3px 0 0 -8px; }
+.commit .row-main { gap: 7px; padding-block: 2px; font-size: 13px; }
+.commit .row-main > svg { color: var(--secondary); }
 
 .fields { display: grid; gap: 16px; }
 .field { display: grid; gap: 4px; }

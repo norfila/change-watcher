@@ -7,8 +7,9 @@
   "added_one": "{{count}} Projekt hinzugefügt.", "added_other": "{{count}} Projekte hinzugefügt.",
   "skipped": "Nicht hinzugefügt: {{list}}",
   "start": { "label": "Vergleichen mit", "seen": "Mein letzter Blick, {{date}}", "never": "Noch nie angesehen: letzte 7 Tage", "days_one": "Letzte 24 Stunden", "days_other": "Letzte {{count}} Tage" },
-  "removedHint_one": "{{formatted}} Zeile seitdem entfernt oder umgeschrieben, über alle Commits", "removedHint_other": "{{formatted}} Zeilen seitdem entfernt oder umgeschrieben, über alle Commits",
-  "newFile": { "note_one": "Diese Datei ist seitdem neu, darum zählt alles darin als hinzugefügt. Nach dem Anlegen wurde sie noch {{count}}-mal geändert.", "note_other": "Diese Datei ist seitdem neu, darum zählt alles darin als hinzugefügt. Nach dem Anlegen wurde sie noch {{count}}-mal geändert.", "show": "Mit der ersten Version vergleichen" },
+  "lines": "{{added}} Zeilen hinzugefügt, {{removed}} entfernt. Eine umformulierte Zeile zählt als beides.", "cutLater": "Wird als neu gezeigt. Seit dem Anlegen wurden darin auch Zeilen entfernt.",
+  "fileView": { "label": "Dateien anordnen", "list": "Als Liste", "tree": "Nach Ordnern", "fold": "Alle Ordner zuklappen", "unfold": "Alle Ordner aufklappen" },
+  "newFile": { "note_one": "Diese Datei ist seitdem neu, darum zählt alles darin als hinzugefügt. Nach dem Anlegen wurde sie noch {{count}}-mal geändert.", "note_other": "Diese Datei ist seitdem neu, darum zählt alles darin als hinzugefügt. Nach dem Anlegen wurde sie noch {{count}}-mal geändert.", "cut": "Dabei wurden auch Zeilen entfernt oder umformuliert.", "show": "Mit der ersten Version vergleichen" },
   "resize": { "hint": "Ziehen ändert die Breite, Doppelklick setzt sie zurück", "sidebar": "Breite der Seitenleiste", "list": "Breite der Dateiliste", "split": "Breite der Dateiliste", "watched": "Breite der beobachteten Dateien" },
   "startLost": "Den Commit von deinem letzten Blick gibt es nicht mehr, weil der Verlauf umgeschrieben wurde. Stattdessen siehst du die letzten 7 Tage.",
   "summary": { "commits_one": "{{count}} Commit", "commits_other": "{{count}} Commits", "files_one": "{{count}} Datei geändert", "files_other": "{{count}} Dateien geändert", "uncommitted": "{{count}} nicht committet", "unread": "{{count}} nie geöffnet", "noBranch": "kein Branch" },
@@ -23,7 +24,7 @@
   "unread": { "note": "Diese Datei wurde am {{date}} als gesehen markiert, ohne dass sie geöffnet war. Verglichen wird mit der Version davor.", "forget": "Aus dieser Liste nehmen", "clear": "Liste leeren", "all": "Die Liste", "forgotten": "{{name}} ist erledigt." },
   "keys": {
     "open": "Tastenkürzel (?)", "title": "Tastenkürzel", "noMarkAll": "„Alles als gesehen markieren“ hat absichtlich keine Taste, damit es ein bewusster Schritt bleibt.",
-    "move": { "keys": "↑ | ↓", "text": "Vorherige oder nächste Datei" }, "seen": { "keys": "Enter", "text": "Als gesehen markieren, weiter zur nächsten Datei" },
+    "move": { "keys": "↑ | ↓", "text": "Vorherige oder nächste Datei" }, "fold": { "keys": "← | →", "text": "Ordner zu- oder aufklappen (bei Anordnung nach Ordnern)" }, "seen": { "keys": "Enter", "text": "Als gesehen markieren, weiter zur nächsten Datei" },
     "step": { "keys": "F8 | Umschalt + F8", "text": "Nächste oder vorherige Änderung in der Datei" }, "scroll": { "keys": "Leertaste | Umschalt + Leertaste", "text": "Im Vergleich blättern" },
     "star": { "keys": "S", "text": "Datei beobachten oder nicht mehr beobachten" }, "pin": { "keys": "P", "text": "Markierten Satz anheften" }, "filter": { "keys": "Strg + F", "text": "Dateien filtern" },
     "close": { "keys": "Esc", "text": "Vergleich schließen" }, "undo": { "keys": "Strg + Z", "text": "Rückgängig, solange der Hinweis zu sehen ist" }, "help": { "keys": "?", "text": "Diese Übersicht zeigen" }
@@ -37,7 +38,7 @@
     "pick": "Wähle eine Datei, um zu sehen, was sich geändert hat.", "with": "Vergleichen mit", "now": "jetzt", "before": "Vor diesem Commit", "after": "Nach diesem Commit",
     "layout": "Aufteilung", "inline": "In einem Text", "split": "Nebeneinander", "expand": "Dateiliste ausblenden", "showList": "Dateiliste einblenden",
     "start": "Beginn des Vergleichs", "seen": "Mein letzter Blick", "unread": "Vor dem Markieren", "step": "Änderung {{now}} von {{of}}", "nextChange": "Nächste Änderung (F8)", "previousChange": "Vorherige Änderung (Umschalt + F8)", "previous": "Vorherige Version", "commit": "Nur dieser Commit: {{subject}}", "nothing": "Nichts (ganze Datei zeigen)",
-    "edited_one": "{{count}} Zeile bearbeitet", "edited_other": "{{count}} Zeilen bearbeitet", "added": "{{count}} hinzugefügt", "removed": "{{count}} entfernt",
+    "none": "Noch nicht vorhanden (neue Datei)",
     "gap_one": "{{count}} unveränderte Zeile", "gap_other": "{{count}} unveränderte Zeilen",
     "same": "Kein Unterschied zwischen diesen beiden Versionen.", "binary": "Das ist keine Textdatei und lässt sich nicht vergleichen.", "tooLarge": "Diese Datei ist zu groß für einen Vergleich (über 1 MB).", "protected": "Dateien mit Schlüsseln oder Passwörtern werden aufgelistet, ihr Inhalt wird aber nie angezeigt.",
     "line": "Zeile"
@@ -56,7 +57,7 @@
   "news": {
     "title": "Neuigkeiten", "readAt": "gelesen um {{time}}", "projects_one": "{{count}} Projekt", "projects_other": "{{count}} Projekten",
     "commits_one": "{{formatted}} Commit in {{projects}} seit deinem letzten Blick", "commits_other": "{{formatted}} Commits in {{projects}} seit deinem letzten Blick",
-    "files_one": "{{count}} Datei", "files_other": "{{count}} Dateien", "uncommitted": "Noch nicht committet", "watched": "Beobachtet: {{names}}",
+    "files_one": "{{count}} Datei", "files_other": "{{count}} Dateien", "uncommitted": "Noch nicht committet", "subjects": "Commits", "watched": "Beobachtete Dateien",
     "report": "Neu in {{name}}", "reportChanged": "{{name}} wurde geändert", "noHeading": "Ohne Überschrift",
     "loading_one": "Lese {{count}} Projekt …", "loading_other": "Lese {{count}} Projekte …", "nothing": "Nichts Neues seit deinem letzten Blick.", "quiet": "Nichts Neues in:",
     "cut": "Von einem Projekt werden nur die neuesten 2.000 Commits gezeigt.", "source": "Überschriften und Berichte stammen von den Agenten selbst. Was sie nicht aufgeschrieben haben, steht hier nicht.",

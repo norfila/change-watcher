@@ -1,24 +1,31 @@
-import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronRight, Search, Star } from 'lucide-react';
-import { Button, IconButton, Message } from '../components/Controls.tsx';
+import { Check, ChevronRight, ChevronsDownUp, ChevronsUpDown, FolderTree, List, Scissors, Search, Star } from 'lucide-react';
+import { Button, IconButton, Message, Segmented } from '../components/Controls.tsx';
 import { FileName, StatusTag } from '../components/FileName.tsx';
-import { dateTime, number } from '../lib/format.ts';
+import { LineCounts } from '../components/LineCounts.tsx';
+import { dateTime, splitPath } from '../lib/format.ts';
 import { isOpened } from '../lib/seen.ts';
-import type { Change, Overview, Preferences, Project, Unread } from '../lib/types.ts';
+import { foldersOf, treeRows } from '../lib/tree.ts';
+import type { Change, FileView, LineCount, Overview, Preferences, Project, Unread } from '../lib/types.ts';
 import { groupOf, isWatched } from '../lib/watched.ts';
 import type { Group } from '../lib/watched.ts';
 import { selectChange, selectUnread } from './selection.ts';
 import type { Select, Selection } from './selection.ts';
 
 const ROWS_AT_ONCE = 200;
+/** Up to this many files, all folders start open. */
+const FEW_FILES = 50;
 type Section = Group | 'unread';
 
 interface Props {
   project: Project; preferences: Preferences; overview: Overview; selection: Selection | null;
   /** Lines removed or rewritten along the way, by file; `null` until they are counted. */
   removed: Record<string, number> | null;
+  /** What the comparison of a file shows as added and removed; `null` until it is counted. */
+  counts: Record<string, LineCount> | null;
+  onView: (view: FileView) => void;
   filter: string; onFilter: (text: string) => void;
   onSelect: Select; onStar: (path: string) => void;
   /** Both are missing when a fixed number of days is shown, because ticking off has no effect there. */
@@ -28,11 +35,29 @@ interface Props {
 
 export function ChangesView(props: Props) {
   const { t } = useTranslation();
-  const { project, preferences, overview, selection, filter, onFilter, onForget } = props;
+  const { project, preferences, overview, selection, filter, onFilter, onForget, onView } = props;
+  const byFolder = preferences.files === 'tree';
   const [folded, setFolded] = useState<Partial<Record<Section, boolean>>>({ routine: true, unread: true });
   const [limits, setLimits] = useState<Partial<Record<Section, number>>>({});
   const wanted = filter.trim().toLowerCase();
   const matching = (path: string) => path.toLowerCase().includes(wanted);
+
+  // Folders with watched files start open; the others only say how many files they hold.
+  const [startOpen] = useState(() => {
+    const { changes } = overview;
+    const watched = changes.filter(change => isWatched(change, project, preferences));
+    return new Set((changes.length <= FEW_FILES ? changes : watched).flatMap(change => foldersOf(change.path)));
+  });
+  const [folders, setFolders] = useState<Record<string, boolean>>({});
+  // A filter shows its hits in every folder and has its own folding.
+  const folderKey = (path: string) => wanted ? `filtered ${path}` : path;
+  const isOpen = (path: string) => folders[folderKey(path)] ?? (wanted !== '' || startOpen.has(path));
+  const setOpen = (paths: string[], open: boolean) => setFolders(old => ({ ...old, ...Object.fromEntries(paths.map(path => [folderKey(path), open])) }));
+  // The open file may come from elsewhere, such as the news; it should be in sight, and its folder should not close behind it.
+  const openPath = selection?.path;
+  useEffect(() => {
+    if (openPath) setFolders(old => ({ ...Object.fromEntries(foldersOf(openPath).map(path => [path, true])), ...old }));
+  }, [openPath]);
 
   const groups: Record<Group, Change[]> = { watched: [], deleted: [], other: [], routine: [] };
   for (const change of overview.changes) if (matching(change.path)) groups[groupOf(change, project, preferences)].push(change);
@@ -45,7 +70,12 @@ export function ChangesView(props: Props) {
   const onScreen = (name: Section, paths: string[]) => folded[name] ? [] : paths.slice(0, limitOf(name));
   const names = Object.keys(groups) as Group[];
   for (const name of names) groups[name].sort((a, b) => b.commits - a.commits || a.path.localeCompare(b.path));
-  const visible = [...names.flatMap(name => onScreen(name, groups[name].map(change => change.path))), ...onScreen('unread', skipped.map(([path]) => path))];
+  const matches = names.flatMap(name => groups[name]);
+  const tree = byFolder ? treeRows(matches, isOpen) : [];
+  const treeShown = tree.slice(0, limitOf('other'));
+  const allFolders = byFolder ? [...new Set(matches.flatMap(change => foldersOf(change.path)))] : [];
+  const anyOpen = tree.some(row => row.kind === 'folder' && row.open);
+  const visible = [...byFolder ? treeShown.flatMap(row => row.kind === 'file' ? row.file.path : []) : names.flatMap(name => onScreen(name, groups[name].map(change => change.path))), ...onScreen('unread', skipped.map(([path]) => path))];
   const tabStop = selection && visible.includes(selection.path) ? selection.path : visible[0];
 
   const section = (name: Section, count: number, rows: ReactNode, end?: ReactNode) => count > 0 && <section key={name} className={`group is-${name}`}>
@@ -58,11 +88,19 @@ export function ChangesView(props: Props) {
 
   if (!overview.changes.length && !skipped.length && !wanted) return <Message>{t('nothingNew')}</Message>;
   return <>
-    <label className="filter"><Search size={14} aria-hidden="true" /><span className="sr-only">{t('filter')}</span>
+    <div className="list-tools"><label className="filter"><Search size={14} aria-hidden="true" /><span className="sr-only">{t('filter')}</span>
       <input type="search" value={filter} placeholder={t('filter')} onChange={event => onFilter(event.target.value)} /></label>
+      {byFolder && <IconButton label={t(anyOpen ? 'fileView.fold' : 'fileView.unfold')} disabled={!allFolders.length} onClick={() => setOpen(allFolders, !anyOpen)}>{anyOpen ? <ChevronsDownUp size={16} /> : <ChevronsUpDown size={16} />}</IconButton>}
+      <Segmented label={t('fileView.label')} value={preferences.files} onChange={onView} options={[{ value: 'list', label: t('fileView.list'), icon: <List size={16} aria-hidden="true" /> }, { value: 'tree', label: t('fileView.tree'), icon: <FolderTree size={16} aria-hidden="true" /> }]} />
+    </div>
     {!overview.changes.length ? <Message>{t('nothingNew')}</Message>
-      : !names.some(name => groups[name].length) && !skipped.length && <Message>{t('noMatch')}</Message>}
-    {names.map(name => section(name, groups[name].length,
+      : !matches.length && !skipped.length && <Message>{t('noMatch')}</Message>}
+    {byFolder && <ul className="tree">{treeShown.map((row, index) => row.kind === 'file'
+      ? <ChangeRow key={row.file.path} change={row.file} depth={row.depth} tabStop={row.file.path === tabStop} {...props} />
+      : <li key={`${row.path}/`}><button type="button" className="folder-row" style={indent(row.depth)} data-depth={row.depth} aria-expanded={row.open} title={row.path} tabIndex={!tabStop && index === 0 ? 0 : -1} onClick={() => setOpen([row.path], !row.open)}>
+        <ChevronRight size={14} aria-hidden="true" /><span className="name">{row.label}</span><span className="count" title={t('news.files', { count: row.files })}>{row.files}</span></button></li>)}</ul>}
+    {tree.length > treeShown.length && <Button onClick={() => setLimits({ ...limits, other: limitOf('other') + ROWS_AT_ONCE })}>{t('showMore', { count: Math.min(ROWS_AT_ONCE, tree.length - treeShown.length) })}</Button>}
+    {!byFolder && names.map(name => section(name, groups[name].length,
       groups[name].slice(0, limitOf(name)).map(change => <ChangeRow key={change.path} change={change} tabStop={change.path === tabStop} {...props} />)))}
     {section('unread', skipped.length,
       skipped.slice(0, limitOf('unread')).map(([path, entry]) => <UnreadRow key={path} path={path} entry={entry} tabStop={path === tabStop} {...props} />),
@@ -70,20 +108,26 @@ export function ChangesView(props: Props) {
   </>;
 }
 
-function ChangeRow({ change, tabStop, project, preferences, selection, removed, onSelect, onStar, onSeen }: { change: Change; tabStop: boolean } & Props) {
+const indent = (depth: number) => ({ '--depth': depth }) as CSSProperties;
+
+function ChangeRow({ change, depth, tabStop, project, preferences, selection, removed, counts, onSelect, onStar, onSeen }: { change: Change; depth?: number; tabStop: boolean } & Props) {
   const { t } = useTranslation();
   const starred = project.starred.includes(change.path);
   const byRule = !starred && isWatched(change, project, preferences);
   const opened = onSeen !== undefined && isOpened(project.seen, change);
-  const lost = removed?.[change.path] ?? 0;
-  return <li className={`row ${opened ? 'is-opened' : ''}`}>
+  const lines = counts?.[change.path];
+  // All of a new file counts as added; without a sign nobody would look for what is gone from it.
+  const cutLater = (change.status === 'added' || change.status === 'untracked') && lines?.removed === 0 && (removed?.[change.path] ?? 0) > 0;
+  const inTree = depth !== undefined;
+  return <li className={`row ${opened ? 'is-opened' : ''}`} style={inTree ? indent(depth) : undefined}>
     <IconButton tabIndex={-1} label={t(starred ? 'unwatch' : byRule ? 'watchedByRule' : 'watch')} className={`star ${starred ? 'is-on' : byRule ? 'is-rule' : ''}`} aria-pressed={starred} onClick={() => onStar(change.path)}><Star size={14} /></IconButton>
-    <button type="button" className="row-main" tabIndex={tabStop ? 0 : -1} aria-current={selection?.path === change.path || undefined} onClick={() => onSelect(selectChange(change, project.seen))}>
-      <FileName path={change.path} />{opened && <span className="sr-only">{t('opened')}</span>}
+    <button type="button" className="row-main" tabIndex={tabStop ? 0 : -1} data-depth={depth} aria-current={selection?.path === change.path || undefined} onClick={() => onSelect(selectChange(change, project.seen))}>
+      <FileName path={change.path} within={inTree ? splitPath(change.path).folder.slice(0, -1) : undefined} />{opened && <span className="sr-only">{t('opened')}</span>}
       <StatusTag status={change.status} undone={change.undone} />
       {change.uncommitted && <span className="tag is-open">{t('uncommitted')}</span>}
-      {lost > 0 && <span className="removed-lines" title={t('removedHint', { count: lost, formatted: number(lost) })}>−{number(lost)}</span>}
-      {change.commits > 1 && <span className="times" title={t('timesHint', { count: change.commits })}>{t('times', { count: change.commits })}</span>}
+      {cutLater && <span className="cut-later" role="img" aria-label={t('cutLater')} title={t('cutLater')}><Scissors size={13} aria-hidden="true" /></span>}
+      {lines && lines.added + lines.removed > 0 && <LineCounts {...lines} />}
+      <span className="times" title={change.commits > 1 ? t('timesHint', { count: change.commits }) : undefined}>{change.commits > 1 && t('times', { count: change.commits })}</span>
     </button>
     {onSeen && <IconButton tabIndex={-1} label={t('markFile')} className="tick" onClick={() => onSeen(change)}><Check size={15} /></IconButton>}
   </li>;

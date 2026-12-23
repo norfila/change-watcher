@@ -19,6 +19,8 @@ pub struct Preferences {
     pub theme: String,
     /// How two versions are shown: "inline" or "split" (side by side).
     pub layout: String,
+    /// How the changed files are listed: "list" or "tree" (by folder).
+    pub files: String,
     pub watched: Vec<String>,
     pub routine: Vec<String>,
     /// Files in which agents report; their new text is part of the news.
@@ -34,6 +36,7 @@ impl Default for Preferences {
             language: "system".into(),
             theme: "system".into(),
             layout: "inline".into(),
+            files: "list".into(),
             watched: list(&["Rules/", "Skills/", "AGENTS.md", "CLAUDE.md"]),
             routine: list(&["HANDOVER.md", "BACKLOG.md", "DECISIONS.md", "_trash/", "*.lock", "package-lock.json"]),
             reports: list(&["HANDOVER.md", "DECISIONS.md"]),
@@ -175,7 +178,7 @@ mod tests {
         assert_eq!((state.projects[0].seen.files.len(), state.projects[0].seen.unread.len()), (1, 0));
         assert!(state.projects[0].pins.is_empty());
         let preferences = state.preferences;
-        assert_eq!((preferences.language.as_str(), preferences.layout.as_str()), ("de", "inline"));
+        assert_eq!((preferences.language.as_str(), preferences.layout.as_str(), preferences.files.as_str()), ("de", "inline", "list"));
         assert_eq!(preferences.reports, ["HANDOVER.md", "DECISIONS.md"]);
     }
 

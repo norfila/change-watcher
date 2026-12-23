@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, ChevronDown, ChevronUp, FileSearch, Maximize2, Minimize2, Pin, UnfoldVertical, X } from 'lucide-react';
 import { Button, IconButton, Message, Segmented } from '../components/Controls.tsx';
 import { FileName } from '../components/FileName.tsx';
+import { LineCounts } from '../components/LineCounts.tsx';
 import { Select } from '../components/Select.tsx';
 import { backend } from '../lib/backend.ts';
 import { dateTime } from '../lib/format.ts';
@@ -41,6 +42,8 @@ interface Props {
   /** Set while it is still to be noted that this file was opened. */
   openKey: string | null; onOpened: () => void;
   onPin: (draft: Draft) => void;
+  /** Lines were removed from the file since the start, whether the comparison shows it or not. */
+  cutLater: boolean;
 }
 
 export function ComparePane({ selection, ...props }: Omit<Props, 'selection'> & { selection: Selection | null }) {
@@ -50,7 +53,7 @@ export function ComparePane({ selection, ...props }: Omit<Props, 'selection'> & 
   return <Compare key={key} selection={selection} {...props} />;
 }
 
-function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayout, expanded, onExpand, onClose, openKey, onOpened, onPin }: Props) {
+function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayout, expanded, onExpand, onClose, openKey, onOpened, onPin, cutLater }: Props) {
   const { t } = useTranslation();
   const { path, origin } = selection;
   const [choice, setChoice] = useState<string>(origin.kind);
@@ -60,7 +63,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
   const comparison = useLoad<Comparison | null>(async () => sides && backend.compare(projectId, ...sides), `${refresh} ${pair}`, pair);
 
   const options = useMemo(() => [
-    ...(origin.kind === 'start' ? [{ value: 'start', label: t(origin.unreadSince !== null ? 'compare.unread' : sinceLastLook ? 'compare.seen' : 'compare.start') }] : []),
+    ...(origin.kind === 'start' ? [{ value: 'start', label: t(origin.base === null ? 'compare.none' : origin.unreadSince !== null ? 'compare.unread' : sinceLastLook ? 'compare.seen' : 'compare.start') }] : []),
     ...(origin.kind === 'commit' ? [{ value: 'commit', label: t('compare.commit', { subject: origin.subject }) }] : []),
     ...(origin.kind === 'pin' ? [{ value: 'pin', label: t('pins.last') }] : []),
     { value: 'previous', label: t('compare.previous') },
@@ -116,11 +119,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
       <span>{t('compare.with')}</span>
       <Select value={choice} onChange={setChoice} options={options} label={t('compare.with')} listWidth={460} />
       {choice !== 'commit' && <><ArrowRight size={14} aria-hidden="true" /><span>{t('compare.now')}</span></>}
-      {data?.kind === 'text' && <span className="counts" aria-live="polite">
-        {data.edited > 0 && <span>{t('compare.edited', { count: data.edited })}</span>}
-        {data.added > 0 && <span className="is-added">{t('compare.added', { count: data.added })}</span>}
-        {data.removed > 0 && <span className="is-removed">{t('compare.removed', { count: data.removed })}</span>}
-      </span>}
+      {data?.kind === 'text' && <LineCounts added={data.added + data.edited} removed={data.removed + data.edited} />}
       {data?.kind === 'text' && data.edited + data.added + data.removed > 0 && <span className="steps">
         <span aria-live="polite">{step && t('compare.step', { now: step.now, of: `${step.of}${step.more ? '+' : ''}` })}</span>
         <IconButton label={t('compare.previousChange')} onClick={() => go(-1)}><ChevronUp size={16} /></IconButton>
@@ -131,7 +130,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
       {origin.kind === 'start' && origin.undone && choice === 'start' && <Message tone="note">{t('undone.note')}{data?.kind === 'same' && ` ${t('undone.gone')}`}</Message>}
       {origin.kind === 'start' && origin.unreadSince !== null && choice === 'start' && <Message tone="note">{t('unread.note', { date: dateTime(origin.unreadSince) })}</Message>}
       {origin.kind === 'pin' && choice === 'pin' && <Message tone="note">{t('pins.note', { text: origin.text })}</Message>}
-      {firstVersion && <div className="message note is-new-file"><span>{t('newFile.note', { count: later })}</span><Button onClick={() => setChoice(firstVersion.commit)}>{t('newFile.show')}</Button></div>}
+      {firstVersion && <div className="message note is-new-file"><span>{t('newFile.note', { count: later })}{cutLater && ` ${t('newFile.cut')}`}</span><Button onClick={() => setChoice(firstVersion.commit)}>{t('newFile.show')}</Button></div>}
       {selection.oldPath && choice !== 'nothing' && <Message tone="note">{t('movedFrom', { path: selection.oldPath })}</Message>}
       {comparison.error || (!sides && history.error)
         ? <Message tone="error">{t(`error.${comparison.error ?? history.error}`)}</Message>

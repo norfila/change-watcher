@@ -36,6 +36,13 @@ export function storiesOf(projectId: string, commits: Commit[], seen: Seen, over
     })).sort((a, b) => b.to - a.to);
 }
 
+/** Agents often begin with the name of the project the commit is about. Where the heading says that already, it only hides what differs. */
+export function shortSubject(subject: string, area: string | null): string {
+  const about = area?.slice(area.lastIndexOf('/') + 1);
+  const start = about ? `${about}: `.toLowerCase() : '';
+  return start && subject.toLowerCase().startsWith(start) && subject.length > start.length ? subject.slice(start.length) : subject;
+}
+
 /** A piece of new text in a report, under the heading it stands below. */
 export interface Entry { heading: string; text: string[] }
 

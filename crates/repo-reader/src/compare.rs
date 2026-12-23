@@ -1,6 +1,7 @@
 use crate::{Error, RepoReader, Result};
 use git2::ObjectType;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use similar::{ChangeTag, DiffTag, TextDiff};
 use std::fs;
 
@@ -64,6 +65,22 @@ pub struct Comparison {
     pub rows: Vec<Row>,
 }
 
+/// A file and what it is compared with, as in `Change`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Since {
+    pub path: String,
+    pub old_path: Option<String>,
+    pub base: Option<String>,
+}
+
+/// A reworded line counts as one removed and one added, as in Git.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct LineCount {
+    pub added: usize,
+    pub removed: usize,
+}
+
 pub(crate) enum Content {
     Missing,
     Bytes(Vec<u8>),
@@ -75,18 +92,38 @@ impl RepoReader {
         if is_protected(old.1) || is_protected(new.1) {
             return Ok(Comparison::without_text(Kind::Protected));
         }
-        let mut texts = Vec::new();
-        for (rev, path) in [old, new] {
+        Ok(match self.texts(old, new)? {
+            Ok([old, new]) => compare_text(&old, &new),
+            Err(kind) => Comparison::without_text(kind),
+        })
+    }
+
+    /// Both texts, or why there are none to compare.
+    fn texts(&self, old: (&Rev, &str), new: (&Rev, &str)) -> Result<std::result::Result<[String; 2], Kind>> {
+        let mut texts = [String::new(), String::new()];
+        for (text, (rev, path)) in texts.iter_mut().zip([old, new]) {
             match self.content(rev, path)? {
-                Content::TooLarge => return Ok(Comparison::without_text(Kind::TooLarge)),
-                Content::Missing => texts.push(String::new()),
+                Content::TooLarge => return Ok(Err(Kind::TooLarge)),
+                Content::Missing => {}
                 Content::Bytes(bytes) => match decode(&bytes) {
-                    Some(text) => texts.push(text),
-                    None => return Ok(Comparison::without_text(Kind::Binary)),
+                    Some(decoded) => *text = decoded,
+                    None => return Ok(Err(Kind::Binary)),
                 },
             }
         }
-        Ok(compare_text(&texts[0], &texts[1]))
+        Ok(Ok(texts))
+    }
+
+    /// The numbers `compare` would show for each file. Files without a text to compare are left out.
+    pub fn line_counts(&self, files: &[Since]) -> HashMap<String, LineCount> {
+        let count = |file: &Since| {
+            let old = file.old_path.as_ref().unwrap_or(&file.path);
+            let rev = file.base.clone().map_or(Rev::Nothing, Rev::Commit);
+            // One file that can't be read must not take the numbers of all others with it.
+            let [old, new] = self.texts((&rev, old), (&Rev::Disk, &file.path)).ok()?.ok()?;
+            Some((file.path.clone(), count_lines(&old, &new)))
+        };
+        files.iter().filter_map(count).collect()
     }
 
     /// The only place that reads a file's content. Files with keys stay closed for every caller.
@@ -190,6 +227,17 @@ pub(crate) fn compare_text(old: &str, new: &str) -> Comparison {
         return Comparison::without_text(Kind::Same);
     }
     out
+}
+
+fn count_lines(old: &str, new: &str) -> LineCount {
+    let old: Vec<&str> = old.lines().collect();
+    let new: Vec<&str> = new.lines().collect();
+    let mut count = LineCount::default();
+    for op in TextDiff::from_slices(&old, &new).ops().iter().filter(|op| op.tag() != DiffTag::Equal) {
+        count.added += op.new_range().len();
+        count.removed += op.old_range().len();
+    }
+    count
 }
 
 impl Comparison {
@@ -327,6 +375,8 @@ mod tests {
         let c = compare_text(old, new);
         assert_eq!(side(&c, SegmentKind::Added), old.lines().collect::<Vec<_>>());
         assert_eq!(side(&c, SegmentKind::Removed), new.lines().collect::<Vec<_>>());
+        // The list has the same numbers as the comparison.
+        assert_eq!(count_lines(old, new), LineCount { added: c.added + c.edited, removed: c.removed + c.edited });
     }
 
     #[test]

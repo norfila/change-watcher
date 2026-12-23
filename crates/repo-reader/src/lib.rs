@@ -18,7 +18,7 @@ mod removed;
 mod repo;
 mod sentence;
 
-pub use compare::{Comparison, Kind, Rev, Row, Segment, SegmentKind};
+pub use compare::{Comparison, Kind, LineCount, Rev, Row, Segment, SegmentKind, Since};
 pub use error::{Error, Result};
 pub use history::{Commit, FileHistory, FileTouch, Recent, Version};
 pub use overview::{Change, FileMark, Overview, Start};

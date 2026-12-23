@@ -2,7 +2,7 @@
 //! byte, time stamp or file name in it has changed.
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
-use repo_reader::{discover, FileMark, Found, Kind, RepoReader, Rev, Start};
+use repo_reader::{discover, FileMark, Found, Kind, RepoReader, Rev, Since, Start};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
@@ -83,6 +83,9 @@ fn reading_changes_nothing() {
     for start in [Start::Days(7), Start::Commit(first.clone()), Start::Commit("0".repeat(40))] {
         reader.overview(&start, &HashMap::new()).unwrap();
         reader.removed_lines(&start, &HashMap::new()).unwrap();
+        let changes = reader.overview(&start, &HashMap::new()).unwrap().changes;
+        let since: Vec<_> = changes.into_iter().map(|c| Since { path: c.path, old_path: c.old_path, base: c.base }).collect();
+        assert!(!reader.line_counts(&since).is_empty());
         assert!(!reader.work_since(&start, 100).unwrap().commits.is_empty());
         // Outdated marks make it look for changes that were undone.
         for commit in [None, Some(first.clone()), Some(recent.commits[0].id.clone())] {
@@ -336,6 +339,31 @@ fn lines_removed_along_the_way_are_counted() {
     let mark = FileMark { fingerprint: "old".into(), commit: Some(marked), uncommitted: false };
     let rest = reader.removed_lines(&Start::Nothing, &HashMap::from([("moved.md".to_string(), mark)])).unwrap();
     assert_eq!(rest["moved.md"], 2);
+}
+
+#[test]
+fn line_counts_fit_the_comparison() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    git(dir, &["init", "-q", "-b", "main"]);
+    git(dir, &["config", "core.autocrlf", "false"]);
+    fs::write(dir.join("old.md"), "a\nthe second line here\nc\n").unwrap();
+    fs::write(dir.join("gone.md"), "x\ny\n").unwrap();
+    commit(dir, "first");
+    let reader = RepoReader::open(dir).unwrap();
+    let base = reader.recent(30, 10).unwrap().commits[0].id.clone();
+    git(dir, &["mv", "old.md", "moved.md"]);
+    fs::write(dir.join("moved.md"), "a\nthe second row here\nc\nd\n").unwrap();
+    fs::remove_file(dir.join("gone.md")).unwrap();
+    fs::write(dir.join("new.md"), "1\n2\n3\n").unwrap();
+    fs::write(dir.join("k.pem"), "1\n").unwrap();
+    fs::write(dir.join("b.bin"), b"a\0b").unwrap();
+    let since = |path: &str, old: Option<&str>, base: Option<&String>| Since { path: path.into(), old_path: old.map(Into::into), base: base.cloned() };
+    let files = [since("moved.md", Some("old.md"), Some(&base)), since("gone.md", None, Some(&base)), since("new.md", None, None), since("k.pem", None, None), since("b.bin", None, None), since("../out.md", None, None)];
+    let counts = reader.line_counts(&files);
+    let of = |path: &str| (counts[path].added, counts[path].removed);
+    assert_eq!((of("moved.md"), of("gone.md"), of("new.md")), ((2, 1), (0, 2), (3, 0)));
+    assert_eq!(counts.len(), 3, "keys, binary files and paths outside have no numbers");
 }
 
 #[test]

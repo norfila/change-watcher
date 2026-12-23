@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, FileText, RefreshCw, Star } from 'lucide-react';
 import { Button, IconButton, Message } from '../components/Controls.tsx';
@@ -6,7 +7,7 @@ import { Splitter, paneStyle } from '../components/Splitter.tsx';
 import type { Resize } from '../components/Splitter.tsx';
 import { FileName, StatusTag } from '../components/FileName.tsx';
 import { dateTime, dayTitle, number, splitPath, time } from '../lib/format.ts';
-import { storiesOf } from '../lib/news.ts';
+import { shortSubject, storiesOf } from '../lib/news.ts';
 import type { Entry, Story } from '../lib/news.ts';
 import { isTyping, useShortcuts } from '../lib/shortcuts.ts';
 import type { Change, Overview, Preferences, Project } from '../lib/types.ts';
@@ -39,7 +40,7 @@ interface Props {
 /** The first `limit` items; one more is not worth a button. */
 const first = <T,>(list: T[], limit: number, all = false) => all || list.length <= limit + 1 ? list : list.slice(0, limit);
 
-interface Item { project: Project; story: Story; reports: Report[]; watched: string[] }
+interface Item { project: Project; story: Story; reports: Report[]; watched: Change[] }
 interface Uncommitted { project: Project; changes: Change[]; reports: Report[] }
 
 export function HomePage({ projects, overviews, news, preferences, readAt, pins, pinActions, onOpen, onRefresh, onResize }: Props) {
@@ -55,13 +56,13 @@ export function HomePage({ projects, overviews, news, preferences, readAt, pins,
       if (overview?.error || read?.error) continue;
       if (!overview?.data || !read?.data) { busy += 1; continue; }
       const { changes } = overview.data;
-      const watched = new Set(changes.filter(change => isWatched(change, project, preferences)).map(change => change.path));
+      const watched = changes.filter(change => isWatched(change, project, preferences));
       const stories = storiesOf(project.id, read.data.commits, project.seen, overview.data);
       const uncommitted = changes.filter(change => change.uncommitted);
       // A report belongs to the newest story that changed it.
       const place = (report: Report) => stories.find(story => story.files.includes(report.change.path));
       const reports = read.data.reports.filter(({ change }) => changes.some(({ path }) => path === change.path));
-      for (const story of stories) items.push({ project, story, reports: reports.filter(report => place(report) === story), watched: story.files.filter(path => watched.has(path)) });
+      for (const story of stories) items.push({ project, story, reports: reports.filter(report => place(report) === story), watched: watched.filter(change => story.files.includes(change.path)) });
       if (uncommitted.length) open.push({ project, changes: uncommitted, reports: reports.filter(report => !place(report)) });
       if (!stories.length && !changes.length) quiet.push(project);
       commits += stories.reduce((sum, story) => sum + story.commits.length, 0);
@@ -97,7 +98,7 @@ export function HomePage({ projects, overviews, news, preferences, readAt, pins,
         {broken.map(({ project, error }) => <Message key={project.id} tone="error"><strong>{project.name}:</strong> {t(`error.${error}`)}</Message>)}
         {busy > 0 && <Message>{t('news.loading', { count: busy })}</Message>}
         {!busy && !items.length && !open.length && !broken.length && <Message>{t('news.nothing')}</Message>}
-        {open.length > 0 && <section><h2 className="feed-day">{t('news.uncommitted')}</h2>{open.map(entry => <OpenWork key={entry.project.id} {...entry} onOpen={onOpen} />)}</section>}
+        {open.length > 0 && <section><h2 className="feed-day">{t('news.uncommitted')}</h2><div className="open-work">{open.map(entry => <OpenWork key={entry.project.id} {...entry} onOpen={onOpen} />)}</div></section>}
         {days.map(([day, list]) => <section key={day}><h2 className="feed-day">{dayTitle(list[0].story.to)}</h2>{list.map(item => <StoryCard key={item.story.key} {...item} onOpen={onOpen} />)}</section>)}
         {items.length > limit && <Button onClick={() => setLimit(limit + STORIES_AT_ONCE)}>{t('showMore', { count: Math.min(STORIES_AT_ONCE, items.length - limit) })}</Button>}
         {cut && <Message tone="note">{t('news.cut')}</Message>}
@@ -110,20 +111,33 @@ export function HomePage({ projects, overviews, news, preferences, readAt, pins,
   </main>;
 }
 
+/** One kind of content in a story: what it is on the left, the content on the right. */
+const Part = ({ label, children }: { label: ReactNode; children: ReactNode }) =>
+  <section className="part"><div className="part-label">{label}</div><div className="part-body">{children}</div></section>;
+
 function StoryCard({ project, story, reports, watched, onOpen }: Item & { onOpen: Open }) {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
+  const [allFiles, setAllFiles] = useState(false);
   const from = time(story.from), to = time(story.to);
   const shown = first(story.commits, SUBJECTS_SHOWN, all);
+  const files = first(watched, FILES_SHOWN, allFiles);
   return <article className="story">
     <button type="button" className="story-head" data-stop onClick={() => onOpen(project.id, { filter: story.area ?? '' })}>
       <span className="story-title">{project.name}{story.area !== null && <span className="story-area">{story.area || t('recent.topFolder')}</span>}</span>
-      <span className="facts"><span>{from === to ? to : `${from} – ${to}`}</span><span>{t('summary.commits', { count: story.commits.length })}</span><span>{t('news.files', { count: story.files.length })}</span>
+      <span className="story-time">{from === to ? to : `${from} – ${to}`}</span>
+      <span className="facts"><span>{t('summary.commits', { count: story.commits.length })}</span><span>{t('news.files', { count: story.files.length })}</span>
         {story.helpers.length > 0 && <span>{t('recent.with', { names: story.helpers.join(', ') })}</span>}</span>
     </button>
-    <ul className="subjects">{shown.map(commit => <li key={commit.id}>{commit.subject}</li>)}</ul>
-    {story.commits.length > shown.length && <button type="button" className="link" onClick={() => setAll(true)}>{t('showMore', { count: story.commits.length - shown.length })}</button>}
-    {watched.length > 0 && <p className="story-watched"><Star size={13} aria-hidden="true" />{t('news.watched', { names: listOf(watched.map(path => shortPath(path))) })}</p>}
+    <Part label={t('news.subjects')}>
+      <ul className="subjects">{shown.map(commit => <li key={commit.id} title={commit.subject}>{shortSubject(commit.subject, story.area ?? project.name)}</li>)}</ul>
+      {story.commits.length > shown.length && <button type="button" className="link" onClick={() => setAll(true)}>{t('showMore', { count: story.commits.length - shown.length })}</button>}
+    </Part>
+    {watched.length > 0 && <Part label={t('news.watched')}>
+      <ul className="part-files">{files.map(change => <li key={change.path} className="row"><button type="button" className="row-main" onClick={() => onOpen(project.id, { selection: selectChange(change, project.seen) })}>
+        <Star size={13} aria-hidden="true" /><FileName path={change.path} /><StatusTag status={change.status} undone={change.undone} /></button></li>)}</ul>
+      {watched.length > files.length && <button type="button" className="link" onClick={() => setAllFiles(true)}>{t('showMore', { count: watched.length - files.length })}</button>}
+    </Part>}
     {reports.map(report => <ReportText key={report.change.path} {...{ project, report, onOpen }} />)}
   </article>;
 }
@@ -148,11 +162,11 @@ function ReportText({ project, report: { change, entries }, onOpen }: { project:
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
   const shown = first(entries, ENTRIES_SHOWN, all);
-  return <section className="report">
-    <button type="button" className="report-head" title={change.path} onClick={() => onOpen(project.id, { selection: selectChange(change, project.seen) })}><FileText size={13} aria-hidden="true" />{t(entries.length ? 'news.report' : 'news.reportChanged', { name: splitPath(change.path).name })}</button>
+  const name = <button type="button" className="report-head" title={change.path} onClick={() => onOpen(project.id, { selection: selectChange(change, project.seen) })}><FileText size={13} aria-hidden="true" />{t(entries.length ? 'news.report' : 'news.reportChanged', { name: splitPath(change.path).name })}</button>;
+  return <Part label={name}>
     {shown.map((entry, index) => <EntryText key={`${index} ${entry.heading}`} entry={entry} />)}
     {entries.length > shown.length && <button type="button" className="link" onClick={() => setAll(true)}>{t('showMore', { count: entries.length - shown.length })}</button>}
-  </section>;
+  </Part>;
 }
 
 function EntryText({ entry }: { entry: Entry }) {

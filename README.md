@@ -4,8 +4,8 @@ A desktop app that shows what changed in your projects since you last looked. It
 
 - **News:** the start page tells what was done in all projects since your last look, with commit titles and the new text of handovers and decision logs. These are the agents' own words, not a summary by the app.
 - **Since your last look:** many commits to one file become one comparison. "Mark all as seen" sets a new starting point and says how many of the files you had opened. Watched files you never opened stay listed, compared with the version from before.
-- **Removed lines:** the list says how many lines were removed or rewritten in a file, also in one that is new since your last look and would otherwise only show additions. Such a file can be compared with its first version.
-- **Watched files:** rules, skills and other files you star are always at the top.
+- **Lines per file:** the list has the same numbers as the comparison, such as `+12 −3`. All of a new file counts as added; scissors show that lines were removed from it later, and it can be compared with its first version.
+- **As a list or by folder:** the list has watched files (rules, skills and what you star) at the top; the folder view shows where each file is.
 - **Pinned sentences:** pin a sentence such as "never push", and the app warns you when it is no longer in its file, with the commit that removed it. Only the wording is checked; a new sentence that weakens the old one goes unnoticed.
 - **Compare:** with your last look, the previous version or any older one, word by word, in one text or side by side.
 - **Recent work:** commits joined into blocks of work.

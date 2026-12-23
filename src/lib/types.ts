@@ -1,5 +1,6 @@
 export type Layout = 'inline' | 'split';
-export interface Preferences { language: string; theme: string; layout: Layout; watched: string[]; routine: string[]; reports: string[]; panes: Panes }
+export type FileView = 'list' | 'tree';
+export interface Preferences { language: string; theme: string; layout: Layout; files: FileView; watched: string[]; routine: string[]; reports: string[]; panes: Panes }
 /** Widths the user has chosen, in pixels. */
 export type Panes = Partial<Record<'sidebar' | 'list' | 'split' | 'watched', number>>;
 export interface FileMark { fingerprint: string; commit: string | null; uncommitted: boolean }
@@ -47,4 +48,7 @@ export interface Comparison {
   kind: 'text' | 'same' | 'binary' | 'tooLarge' | 'protected';
   added: number; removed: number; edited: number; rows: Row[];
 }
+export interface LineCount { added: number; removed: number }
+/** A file and what it is compared with; `null` means it did not exist. */
+export interface Since { path: string; oldPath: string | null; base: string | null }
 export interface AddResult { state: State; added: string[]; skipped: { path: string; code: string }[] }

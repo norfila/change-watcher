@@ -24,19 +24,22 @@ interface ListKeys {
   onClose: () => void;
 }
 
-const rowsIn = (list: HTMLElement | null) => [...(list?.querySelectorAll<HTMLElement>('button.row-main') ?? [])];
+const isFolder = (row: HTMLElement) => row.matches('.folder-row');
+/** Files, and in the folder view the folders between them. */
+const rowsIn = (list: HTMLElement | null) => [...(list?.querySelectorAll<HTMLElement>('button.row-main, button.folder-row') ?? [])];
 const currentRow = (rows: HTMLElement[]) => {
   const focused = rows.indexOf(document.activeElement as HTMLElement);
   return focused >= 0 ? focused : rows.findIndex(row => row.hasAttribute('aria-current'));
 };
+/** A folder only gets the focus; opening it is a step of its own. */
 function openRow(row: HTMLElement) {
   row.focus();
-  row.click();
+  if (!isFolder(row)) row.click();
 }
 
 /** Opens the file after the current one, or before it at the end of the list. Says whether there was one. */
 export function openNeighbour(list: HTMLElement | null): boolean {
-  const rows = rowsIn(list);
+  const rows = rowsIn(list).filter(row => !isFolder(row));
   const now = rows.findIndex(row => row.hasAttribute('aria-current'));
   const next = rows[now + 1] ?? rows[now - 1];
   if (next) openRow(next);
@@ -74,6 +77,14 @@ export function useListKeys({ list, selected, onClose }: ListKeys) {
       if (inFilter && filter?.value) return;
       if (inFilter) (row ?? rows[0])?.focus();
       else if (selected) { event.preventDefault(); onClose(); row?.focus(); }
+      return;
+    }
+    if ((key === 'ArrowLeft' || key === 'ArrowRight') && row && target === row && rows.some(isFolder)) {
+      event.preventDefault();
+      const open = row.getAttribute('aria-expanded') === 'true';
+      if (isFolder(row) && open === (key === 'ArrowLeft')) row.click();
+      else if (key === 'ArrowRight') { if (isFolder(row) && rows[now + 1]) openRow(rows[now + 1]); }
+      else rows.slice(0, now).findLast(other => isFolder(other) && Number(other.dataset.depth) < Number(row.dataset.depth))?.focus();
       return;
     }
     // The rest belongs to the open file, unless another control has the focus.

@@ -2,7 +2,7 @@
 
 mod store;
 
-use repo_reader::{discover, Comparison, Error, FileHistory, FileMark, Found, Overview, Recent, RepoReader, Result, Rev, Start, Trace};
+use repo_reader::{Comparison, discover, Error, FileHistory, FileMark, Found, LineCount, Overview, Recent, RepoReader, Result, Rev, Since, Start, Trace};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -207,6 +207,12 @@ fn compare(app: App, id: String, old: Side, new: Side) -> Result<Comparison> {
     RepoReader::open(&project(&app, &id)?.path)?.compare((&old.rev, &old.path), (&new.rev, &new.path))
 }
 
+/// How many lines the comparison of each file shows as added and removed.
+#[tauri::command(async)]
+fn line_counts(app: App, id: String, files: Vec<Since>) -> Result<HashMap<String, LineCount>> {
+    Ok(RepoReader::open(&project(&app, &id)?.path)?.line_counts(&files))
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -226,7 +232,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, set_pins, find_sentence, trace_sentence, list_files, overview, removed_lines, work_since, recent, file_history, compare
+            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, set_pins, find_sentence, trace_sentence, list_files, overview, removed_lines, work_since, recent, file_history, compare, line_counts
         ])
         .run(tauri::generate_context!())
         .expect("the app window could not be opened");

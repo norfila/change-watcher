@@ -161,7 +161,7 @@ export default function App() {
       ? <ProjectPage key={project.id} project={project} preferences={state.preferences} sinceLook={overviews[project.id]} refresh={refresh} first={open.first} pins={pins[project.id]} pinActions={pinActions} onPin={setDraft} onRefresh={reload}
           onRemove={() => setDialog('remove')}
           onResize={setPane}
-          onLayout={layout => save(() => backend.savePreferences({ ...state.preferences, layout }))}
+          onPreference={change => save(() => backend.savePreferences({ ...latest.current!.preferences, ...change }))}
           onStar={path => save(() => backend.setStarred(project.id, project.starred.includes(path) ? project.starred.filter(p => p !== path) : [...project.starred, path]))}
           onSeenAll={overview => {
             const watched = (change: Change) => isWatched(change, project, state.preferences);
