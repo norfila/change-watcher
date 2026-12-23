@@ -1,0 +1,155 @@
+use crate::{RepoReader, Result};
+use git2::{Oid, Sort};
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+
+/// Commits counted per file; beyond this the numbers are a lower bound.
+const COMMIT_LIMIT: usize = 3000;
+
+/// A single file the user has ticked off.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileMark {
+    pub fingerprint: String,
+    #[serde(default)]
+    pub commit: Option<String>,
+}
+
+/// Where the comparison starts.
+#[derive(Debug, Clone)]
+pub enum Start {
+    /// The commit that was current when the user last looked.
+    Commit(String),
+    Days(i64),
+    /// There was no commit yet when the user last looked.
+    Nothing,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Change {
+    pub path: String,
+    pub old_path: Option<String>,
+    pub status: &'static str,
+    pub uncommitted: bool,
+    /// Commits since the start that touched this file.
+    pub commits: usize,
+    /// The commit this file is compared with; `None` means it did not exist.
+    pub base: Option<String>,
+    pub fingerprint: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Overview {
+    pub branch: Option<String>,
+    pub head: Option<String>,
+    pub base: Option<String>,
+    /// The remembered commit no longer exists (history was rewritten).
+    pub start_lost: bool,
+    pub commits: usize,
+    pub uncommitted: usize,
+    pub changes: Vec<Change>,
+}
+
+impl RepoReader {
+    pub fn overview(&self, start: &Start, marks: &HashMap<String, FileMark>) -> Result<Overview> {
+        let head = self.head()?;
+        let mut start_lost = false;
+        let base = match start {
+            Start::Days(days) => self.commit_before(head, *days)?,
+            Start::Nothing => None,
+            Start::Commit(id) => match self.known(id) {
+                Some(id) => Some(id),
+                None => {
+                    start_lost = true;
+                    self.commit_before(head, 7)?
+                }
+            },
+        };
+
+        let touched = self.touched_since(head, base)?;
+        let open: HashSet<String> = self.changes_to_disk(head)?.into_iter().map(|d| d.path).collect();
+        let mut later: HashMap<Oid, HashSet<Oid>> = HashMap::new();
+        let mut changes = Vec::new();
+        for delta in self.changes_to_disk(base)? {
+            let fingerprint = self.fingerprint(&delta.path);
+            let mark = marks.get(&delta.path);
+            if mark.is_some_and(|m| m.fingerprint == fingerprint) {
+                continue;
+            }
+            let mut file_base = base;
+            let mut commits = touched.get(&delta.path).map_or(0, Vec::len);
+            if let Some(marked) = mark.and_then(|m| m.commit.as_deref()).and_then(|c| self.known(c)) {
+                if let std::collections::hash_map::Entry::Vacant(entry) = later.entry(marked) {
+                    entry.insert(self.commit_ids(head, Some(marked))?.into_iter().collect());
+                }
+                file_base = Some(marked);
+                let newer = &later[&marked];
+                commits = touched.get(&delta.path).map_or(0, |ids| ids.iter().filter(|id| newer.contains(id)).count());
+            }
+            changes.push(Change {
+                uncommitted: open.contains(&delta.path),
+                commits,
+                base: file_base.map(|id| id.to_string()),
+                fingerprint,
+                path: delta.path,
+                old_path: delta.old_path,
+                status: delta.status,
+            });
+        }
+        Ok(Overview {
+            branch: self.branch(),
+            head: head.map(|id| id.to_string()),
+            base: base.map(|id| id.to_string()),
+            start_lost,
+            commits: self.commit_ids(head, base)?.len(),
+            uncommitted: open.len(),
+            changes,
+        })
+    }
+
+    pub(crate) fn known(&self, id: &str) -> Option<Oid> {
+        let id = Oid::from_str(id).ok()?;
+        self.repo.find_commit(id).ok().map(|c| c.id())
+    }
+
+    /// The last commit on the current line of work that is older than `days`.
+    fn commit_before(&self, head: Option<Oid>, days: i64) -> Result<Option<Oid>> {
+        let cutoff = now() - days * 86_400;
+        let mut next = head;
+        while let Some(id) = next {
+            let commit = self.repo.find_commit(id)?;
+            if commit.time().seconds() <= cutoff {
+                return Ok(Some(id));
+            }
+            next = commit.parent_id(0).ok();
+        }
+        Ok(None)
+    }
+
+    fn commit_ids(&self, head: Option<Oid>, hide: Option<Oid>) -> Result<Vec<Oid>> {
+        let Some(head) = head else { return Ok(Vec::new()) };
+        let mut walk = self.repo.revwalk()?;
+        walk.set_sorting(Sort::TIME)?;
+        walk.push(head)?;
+        if let Some(hide) = hide {
+            walk.hide(hide)?;
+        }
+        Ok(walk.take(COMMIT_LIMIT).collect::<std::result::Result<_, _>>()?)
+    }
+
+    fn touched_since(&self, head: Option<Oid>, base: Option<Oid>) -> Result<HashMap<String, Vec<Oid>>> {
+        let mut touched: HashMap<String, Vec<Oid>> = HashMap::new();
+        for id in self.commit_ids(head, base)? {
+            for delta in self.commit_changes(id)? {
+                touched.entry(delta.path).or_default().push(id);
+            }
+        }
+        Ok(touched)
+    }
+}
+
+pub(crate) fn now() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
+}

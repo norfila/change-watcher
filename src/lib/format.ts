@@ -1,0 +1,18 @@
+import i18n from '../i18n/index.ts';
+
+/** The chosen language with the system's region, so that English does not mean US dates everywhere. */
+const locale = () => new Intl.Locale(i18n.language, { region: new Intl.Locale(navigator.language).maximize().region });
+
+const format = (seconds: number, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale(), options).format(seconds * 1000);
+
+export const dateTime = (seconds: number) => format(seconds, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const time = (seconds: number) => format(seconds, { hour: '2-digit', minute: '2-digit' });
+export const day = (seconds: number) => format(seconds, { weekday: 'long', day: 'numeric', month: 'long' });
+export const shortDay = (date: Date) => format(date.getTime() / 1000, { day: 'numeric', month: 'numeric' });
+export const number = (value: number) => new Intl.NumberFormat(locale()).format(value);
+
+export function splitPath(path: string) {
+  const at = path.lastIndexOf('/') + 1;
+  return { folder: path.slice(0, at), name: path.slice(at) };
+}

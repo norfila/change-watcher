@@ -1,0 +1,59 @@
+.app-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.75);
+  background: var(--panel);
+  color: var(--secondary);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.app-select:hover:not(:disabled) { background: var(--surface); border-color: var(--border-strong); }
+.app-select.is-open { border-color: var(--accent); background: var(--surface); }
+.app-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.app-select-chevron { margin-left: 3px; color: var(--secondary); transition: transform .15s; }
+.app-select.is-open > .app-select-chevron { transform: rotate(180deg); }
+.app-select-icon { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--secondary); }
+.app-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-select-list {
+  z-index: 1000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.125);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-family: var(--font-family);
+}
+.app-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 35px;
+  padding: 8px 10px;
+  border-radius: calc(var(--radius) * 0.625);
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+.app-select-option > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-select-option.is-active { background: var(--selection); }
+.app-select-option.is-selected { color: var(--accent); }
+.app-select-option[aria-disabled="true"] { opacity: .4; cursor: default; }
+.app-select-check { visibility: hidden; flex-shrink: 0; }
+.app-select-option.is-selected .app-select-check { visibility: visible; }
+@media (prefers-reduced-motion: reduce) {
+  .app-select, .app-select-chevron { transition: none; }
+}

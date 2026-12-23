@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The window may open the folder picker. It has no access to files or programs.",
+  "windows": ["main"],
+  "permissions": ["dialog:allow-open"]
+}

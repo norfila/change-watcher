@@ -1,0 +1,154 @@
+//! The app's own settings: which projects are listed and what was seen.
+//!
+//! This is the only file in the app that writes, and it writes one file, in
+//! the app's data folder. It refuses to work if that folder is inside a project.
+#![allow(clippy::disallowed_methods)]
+
+use repo_reader::{Error, FileMark, Result};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Preferences {
+    /// "system" or a language code.
+    pub language: String,
+    /// "system", "light" or "dark".
+    pub theme: String,
+    pub watched: Vec<String>,
+    pub routine: Vec<String>,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        let list = |items: &[&str]| items.iter().map(|s| s.to_string()).collect();
+        Self {
+            language: "system".into(),
+            theme: "system".into(),
+            watched: list(&["Rules/", "Skills/", "AGENTS.md", "CLAUDE.md"]),
+            routine: list(&["HANDOVER.md", "BACKLOG.md", "DECISIONS.md", "_trash/", "*.lock", "package-lock.json"]),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Seen {
+    /// When everything was marked as seen, in seconds; `None` if never.
+    pub at: Option<i64>,
+    pub commit: Option<String>,
+    /// Files ticked off since, and files that were uncommitted at that time.
+    pub files: HashMap<String, FileMark>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Project {
+    pub id: String,
+    pub name: String,
+    pub path: PathBuf,
+    #[serde(default)]
+    pub starred: Vec<String>,
+    #[serde(default)]
+    pub seen: Seen,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct State {
+    pub preferences: Preferences,
+    pub projects: Vec<Project>,
+}
+
+pub struct Store {
+    folder: PathBuf,
+    pub state: State,
+}
+
+impl Store {
+    pub fn open(folder: PathBuf) -> Self {
+        let file = folder.join("settings.json");
+        let state = match fs::read(&file) {
+            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|_| {
+                // Unreadable: keep it aside instead of overwriting it.
+                let _ = fs::copy(&file, folder.join("settings.unreadable.json"));
+                State::default()
+            }),
+            Err(_) => State::default(),
+        };
+        Self { folder, state }
+    }
+
+    /// Whether the app's own files would end up inside this project.
+    pub fn is_inside(&self, project: &Path) -> bool {
+        // The data folder may not exist yet, so its nearest existing parent counts.
+        let own = self.folder.ancestors().find_map(|p| p.canonicalize().ok());
+        match (own, project.canonicalize()) {
+            (Some(own), Ok(project)) => own.starts_with(project),
+            _ => false,
+        }
+    }
+
+    /// Changes the state only if it could be saved.
+    pub fn change(&mut self, edit: impl FnOnce(&mut State)) -> Result<State> {
+        let mut next = self.state.clone();
+        edit(&mut next);
+        if next.projects.iter().any(|p| self.is_inside(&p.path)) {
+            return Err(Error::new("containsSettings", self.folder.display().to_string()));
+        }
+        self.save(&next).map_err(|e| Error::new("settingsNotSaved", e.to_string()))?;
+        self.state = next;
+        Ok(self.state.clone())
+    }
+
+    fn save(&self, state: &State) -> std::io::Result<()> {
+        fs::create_dir_all(&self.folder)?;
+        let draft = self.folder.join("settings.json.new");
+        fs::write(&draft, serde_json::to_vec_pretty(state)?)?;
+        fs::rename(draft, self.folder.join("settings.json"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn project(path: &Path) -> Project {
+        Project { id: "1".into(), name: "x".into(), path: path.into(), starred: vec![], seen: Seen::default() }
+    }
+
+    #[test]
+    fn settings_survive_a_restart() {
+        let temp = tempfile::tempdir().unwrap();
+        let (own, other) = (temp.path().join("own"), temp.path().join("project"));
+        fs::create_dir(&other).unwrap();
+        let mut store = Store::open(own.clone());
+        store.change(|s| s.projects.push(project(&other))).unwrap();
+        store.change(|s| s.preferences.theme = "dark".into()).unwrap();
+        let again = Store::open(own.clone());
+        assert_eq!((again.state.projects.len(), again.state.preferences.theme.as_str()), (1, "dark"));
+        assert_eq!(fs::read_dir(own).unwrap().count(), 1);
+        assert_eq!(fs::read_dir(other).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn never_writes_into_a_project() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = Store::open(temp.path().join("a/own"));
+        let error = store.change(|s| s.projects.push(project(temp.path()))).unwrap_err();
+        assert_eq!(error.code, "containsSettings");
+        assert!(store.state.projects.is_empty());
+        assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn an_unreadable_file_is_kept() {
+        let temp = tempfile::tempdir().unwrap();
+        fs::write(temp.path().join("settings.json"), "{ broken").unwrap();
+        let mut store = Store::open(temp.path().into());
+        store.change(|_| ()).unwrap();
+        assert_eq!(fs::read_to_string(temp.path().join("settings.unreadable.json")).unwrap(), "{ broken");
+    }
+}

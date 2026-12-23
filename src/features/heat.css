@@ -1,0 +1,10 @@
+.heat-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 12px; }
+.heat { overflow-x: auto; padding-bottom: 6px; }
+.heat-row { display: grid; grid-template-columns: minmax(190px, 1fr) repeat(var(--days), minmax(20px, 34px)) 48px; gap: 3px; align-items: center; margin-bottom: 3px; }
+.heat-row.is-head { color: var(--secondary); font-size: 12px; white-space: nowrap; }
+.heat-row.is-head > :not(:first-child) { text-align: center; overflow: visible; display: flex; justify-content: center; }
+.heat-name { min-width: 0; display: flex; }
+.cell { height: 24px; border-radius: 4px; background: var(--surface); display: grid; place-items: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cell.is-hot { background: color-mix(in srgb, var(--accent) var(--heat), var(--surface)); }
+.cell[data-strong] { color: var(--on-accent); }
+.heat-total { text-align: right; padding-right: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,182 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod store;
+
+use repo_reader::{discover, Comparison, Error, FileHistory, Overview, Recent, RepoReader, Result, Rev, Start};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use store::{Preferences, Project, Seen, State, Store};
+use tauri::Manager;
+
+type App<'a> = tauri::State<'a, Mutex<Store>>;
+
+const COMMITS_LISTED: usize = 2000;
+const VERSIONS_LISTED: usize = 100;
+
+fn project(app: &App, id: &str) -> Result<Project> {
+    let store = app.lock().unwrap_or_else(|e| e.into_inner());
+    let found = store.state.projects.iter().find(|p| p.id == id).cloned();
+    found.ok_or_else(|| Error::new("notFound", id))
+}
+
+fn change(app: &App, edit: impl FnOnce(&mut State)) -> Result<State> {
+    app.lock().unwrap_or_else(|e| e.into_inner()).change(edit)
+}
+
+fn change_project(app: &App, id: &str, edit: impl FnOnce(&mut Project)) -> Result<State> {
+    change(app, |state| {
+        if let Some(project) = state.projects.iter_mut().find(|p| p.id == id) {
+            edit(project);
+        }
+    })
+}
+
+#[tauri::command]
+fn load_state(app: App) -> State {
+    app.lock().unwrap_or_else(|e| e.into_inner()).state.clone()
+}
+
+#[tauri::command(async)]
+fn save_preferences(app: App, preferences: Preferences) -> Result<State> {
+    change(&app, |state| state.preferences = preferences)
+}
+
+#[derive(Serialize)]
+struct Skipped {
+    path: PathBuf,
+    code: &'static str,
+}
+
+#[derive(Serialize)]
+struct Added {
+    state: State,
+    added: Vec<String>,
+    skipped: Vec<Skipped>,
+}
+
+/// Adds each folder, or the projects found inside it.
+#[tauri::command(async)]
+fn add_projects(app: App, paths: Vec<PathBuf>) -> Result<Added> {
+    let mut fresh: Vec<Project> = Vec::new();
+    let mut skipped = Vec::new();
+    for path in paths {
+        let found = discover(&path);
+        if found.is_empty() {
+            skipped.push(Skipped { path, code: "noProjectFound" });
+            continue;
+        }
+        for folder in found {
+            let store = app.lock().unwrap_or_else(|e| e.into_inner());
+            let known = store.state.projects.iter().chain(&fresh).any(|p| same_folder(&p.path, &folder));
+            let code = if known {
+                Some("alreadyAdded")
+            } else if store.is_inside(&folder) {
+                Some("containsSettings")
+            } else {
+                RepoReader::open(&folder).err().map(|e| e.code)
+            };
+            if let Some(code) = code {
+                skipped.push(Skipped { path: folder, code });
+                continue;
+            }
+            let name = folder.file_name().unwrap_or(folder.as_os_str()).to_string_lossy().into_owned();
+            fresh.push(Project { id: String::new(), name, path: folder, starred: Vec::new(), seen: Seen::default() });
+        }
+    }
+    let mut added = Vec::new();
+    let state = change(&app, |state| {
+        let mut next = state.projects.iter().filter_map(|p| p.id.parse::<u64>().ok()).max().unwrap_or(0);
+        for mut project in fresh {
+            next += 1;
+            project.id = next.to_string();
+            added.push(project.id.clone());
+            state.projects.push(project);
+        }
+        state.projects.sort_by_key(|p| p.name.to_lowercase());
+    })?;
+    Ok(Added { state, added, skipped })
+}
+
+fn same_folder(a: &Path, b: &Path) -> bool {
+    a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
+}
+
+/// Takes the project off the list. The folder itself is not touched.
+#[tauri::command(async)]
+fn remove_project(app: App, id: String) -> Result<State> {
+    change(&app, |state| state.projects.retain(|p| p.id != id))
+}
+
+#[tauri::command(async)]
+fn set_seen(app: App, id: String, seen: Seen) -> Result<State> {
+    change_project(&app, &id, |project| project.seen = seen)
+}
+
+#[tauri::command(async)]
+fn set_starred(app: App, id: String, starred: Vec<String>) -> Result<State> {
+    change_project(&app, &id, |project| project.starred = starred)
+}
+
+/// Without `days`: since the last look, or the last 7 days if there was none.
+#[tauri::command(async)]
+fn overview(app: App, id: String, days: Option<i64>) -> Result<Overview> {
+    let project = project(&app, &id)?;
+    let reader = RepoReader::open(&project.path)?;
+    if let Some(days) = days {
+        return reader.overview(&Start::Days(days.clamp(1, 3650)), &HashMap::new());
+    }
+    let start = match (project.seen.at, project.seen.commit) {
+        (None, _) => Start::Days(7),
+        (Some(_), Some(commit)) => Start::Commit(commit),
+        (Some(_), None) => Start::Nothing,
+    };
+    reader.overview(&start, &project.seen.files)
+}
+
+#[tauri::command(async)]
+fn recent(app: App, id: String, days: i64) -> Result<Recent> {
+    RepoReader::open(&project(&app, &id)?.path)?.recent(days.clamp(1, 3650), COMMITS_LISTED)
+}
+
+#[tauri::command(async)]
+fn file_history(app: App, id: String, path: String) -> Result<FileHistory> {
+    RepoReader::open(&project(&app, &id)?.path)?.file_history(&path, VERSIONS_LISTED)
+}
+
+#[derive(Deserialize)]
+struct Side {
+    rev: Rev,
+    path: String,
+}
+
+#[tauri::command(async)]
+fn compare(app: App, id: String, old: Side, new: Side) -> Result<Comparison> {
+    RepoReader::open(&project(&app, &id)?.path)?.compare((&old.rev, &old.path), (&new.rev, &new.path))
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            // The variable is for trying things out without touching real settings.
+            let folder = match std::env::var_os("CHANGE_VISUALIZER_DATA_DIR") {
+                Some(folder) => PathBuf::from(folder),
+                None => app.path().app_data_dir()?,
+            };
+            app.manage(Mutex::new(Store::open(folder)));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, overview, recent, file_history, compare
+        ])
+        .run(tauri::generate_context!())
+        .expect("the app window could not be opened");
+}

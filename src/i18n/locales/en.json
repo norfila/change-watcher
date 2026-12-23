@@ -1,0 +1,43 @@
+{
+  "app": "Change Visualizer",
+  "close": "Close", "cancel": "Cancel", "undo": "Undo", "refresh": "Refresh", "showMore": "Show {{count}} more",
+  "loading": "Loading …", "allProjects": "All projects", "projects": "Projects", "addProject": "Add folder", "settings": "Settings",
+  "pickFolder": "Choose a project, or a folder that contains projects",
+  "welcome": { "title": "See what changed in your projects", "text": "Add a project folder, or a folder with several projects in it. Every project with a Git history is found. The app only reads them; it never changes anything there." },
+  "added_one": "{{count}} project added.", "added_other": "{{count}} projects added.",
+  "skipped": "Not added: {{list}}",
+  "start": { "label": "Compare with", "seen": "My last look, {{date}}", "never": "Never looked: last 7 days", "days_one": "Last 24 hours", "days_other": "Last {{count}} days" },
+  "startLost": "The commit from your last look no longer exists because the history was rewritten. The last 7 days are shown instead.",
+  "summary": { "commits_one": "{{count}} commit", "commits_other": "{{count}} commits", "files_one": "{{count}} file changed", "files_other": "{{count}} files changed", "uncommitted": "{{count}} uncommitted", "noBranch": "no branch" },
+  "markAll": "Mark all as seen", "markFile": "Mark as seen", "markedAll": "{{name}} is marked as seen.", "markedFile": "{{name}} is marked as seen.",
+  "watch": "Watch this file", "unwatch": "Stop watching this file", "watchedByRule": "Watched by a pattern in the settings",
+  "tab": { "label": "Views", "changes": "Changes", "recent": "Recent work", "heat": "Heat map" },
+  "group": { "watched": "Watched", "deleted": "Deleted", "other": "Other files", "routine": "Routine notes" },
+  "status": { "added": "new", "deleted": "deleted", "modified": "changed", "renamed": "moved", "untracked": "new", "conflict": "conflict" },
+  "uncommitted": "uncommitted", "times": "{{count}}×", "timesHint_one": "Changed in {{count}} commit", "timesHint_other": "Changed in {{count}} commits",
+  "movedFrom": "Moved from {{path}}",
+  "filter": "Filter files", "noMatch": "No file matches the filter.", "nothingNew": "Nothing new since then.",
+  "recent": { "range": "Time range", "empty": "No commits in this time.", "topFolder": "Project folder", "cut": "Only the newest {{count}} commits are shown.", "merge": "merge", "more_one": "and {{count}} more file", "more_other": "and {{count}} more files", "with": "with {{names}}" },
+  "heat": { "files": "Files", "folders": "Folders", "show": "Show", "hideRoutine": "Hide routine notes", "cell_one": "{{path}}, {{day}}: {{count}} commit", "cell_other": "{{path}}, {{day}}: {{count}} commits", "total": "Total", "empty": "No commits in this time.", "name": "Name" },
+  "compare": {
+    "pick": "Choose a file to see what changed.", "with": "Compare with", "now": "now",
+    "start": "Start of the comparison", "seen": "My last look", "previous": "Previous version", "commit": "Only this commit: {{subject}}", "nothing": "Nothing (show the whole file)",
+    "edited_one": "{{count}} line edited", "edited_other": "{{count}} lines edited", "added": "{{count}} added", "removed": "{{count}} removed",
+    "gap_one": "{{count}} unchanged line", "gap_other": "{{count}} unchanged lines",
+    "same": "No difference between these two versions.", "binary": "This is not a text file, so it can't be compared.", "tooLarge": "This file is too large to compare (over 1 MB).", "protected": "Files with keys or passwords are listed, but their contents are never shown.",
+    "line": "Line"
+  },
+  "home": { "open": "Open", "quiet": "Nothing watched has changed." },
+  "remove": { "action": "Remove from the list", "title": "Remove {{name}} from the list?", "text": "The app forgets what you have seen there. The folder itself is not touched.", "confirm": "Remove" },
+  "prefs": {
+    "language": "Language", "theme": "Appearance", "system": "Same as the system", "light": "Light", "dark": "Dark",
+    "watched": "Watched files", "watchedHint": "Changes to these files are always at the top, in every project. One pattern per line: Rules/ is a folder, AGENTS.md a file name, * any text.",
+    "routine": "Routine notes", "routineHint": "Files that change all the time, or that don't need a look. They are folded away and can be hidden in the heat map.",
+    "projects": "Projects", "readOnly": "This app only reads your projects. It saves its own settings in its own folder.", "save": "Save"
+  },
+  "error": {
+    "folderMissing": "The folder no longer exists or can't be reached.", "notARepository": "There is no Git history in this folder.", "bareRepository": "This Git folder has no working files.",
+    "notOwner": "This folder belongs to another user of this computer.", "noProjectFound": "no Git project found inside", "alreadyAdded": "already in the list", "containsSettings": "contains this app's own settings, so the app would write into it",
+    "settingsNotSaved": "The settings could not be saved.", "outsideProject": "This is a link that leads out of the project, so it is not opened.", "unreadable": "The file can't be read.", "notFound": "This version no longer exists.", "git": "The Git history can't be read.", "unknown": "Something went wrong."
+  }
+}

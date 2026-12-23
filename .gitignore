@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+target/
+src-tauri/gen/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local working files
+.local/
+
+# Claude Code, local only
+.claude/
+CLAUDE.local.md

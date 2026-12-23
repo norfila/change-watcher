@@ -1,0 +1,27 @@
+.compare { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--panel); }
+.compare.is-empty { align-items: center; justify-content: center; gap: 10px; color: var(--secondary); }
+.compare > header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 4px 16px; }
+.compare > header .name { font-weight: 600; font-size: 15px; }
+.compare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 16px 10px; border-bottom: 1px solid var(--border); color: var(--secondary); font-size: 13px; }
+.compare-bar .app-select { max-width: min(320px, 60%); }
+.counts { display: flex; gap: 10px; margin-left: auto; }
+.counts .is-added { color: var(--added); }
+.counts .is-removed { color: var(--removed); }
+.compare-body { flex: 1; overflow: auto; padding: 8px 0 72px; }
+.compare-body > .message { margin: 4px 16px; }
+.rows { font: 13px/1.6 ui-monospace, 'Cascadia Mono', Consolas, monospace; tab-size: 4; }
+.rows.is-prose { font: 14px/1.65 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
+.rows > .button { margin: 12px 16px; }
+.line { display: grid; grid-template-columns: 48px 18px minmax(0, 1fr); padding-right: 16px; border-left: 3px solid transparent; }
+.line-number { padding-right: 8px; text-align: right; color: var(--secondary); font-size: 12px; line-height: inherit; font-variant-numeric: tabular-nums; user-select: none; }
+.sign { color: var(--secondary); user-select: none; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.6em; }
+.line ins { text-decoration: none; background: var(--added-bg); color: var(--added); border-radius: 3px; }
+.line del { background: var(--removed-bg); color: var(--removed); border-radius: 3px; }
+.line.is-added { border-color: var(--added); background: color-mix(in srgb, var(--added-bg) 45%, transparent); }
+.line.is-removed { border-color: var(--removed); background: color-mix(in srgb, var(--removed-bg) 45%, transparent); }
+.line.is-edited { border-color: var(--accent); }
+.line.is-added ins, .line.is-removed del { background: none; }
+.line.is-removed del { text-decoration: none; }
+.gap { display: flex; align-items: center; gap: 8px; width: 100%; margin: 4px 0; padding: 4px 16px 4px 28px; background: var(--surface); color: var(--secondary); font: 12px/1.6 'Segoe UI', system-ui, sans-serif; }
+.gap:hover { color: var(--text); }

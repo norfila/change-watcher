@@ -1,0 +1,31 @@
+export interface Preferences { language: string; theme: string; watched: string[]; routine: string[] }
+export interface FileMark { fingerprint: string; commit: string | null }
+export interface Seen { at: number | null; commit: string | null; files: Record<string, FileMark> }
+export interface Project { id: string; name: string; path: string; starred: string[]; seen: Seen }
+export interface State { preferences: Preferences; projects: Project[] }
+export type Status = 'added' | 'deleted' | 'modified' | 'renamed' | 'untracked' | 'conflict';
+export interface Change {
+  path: string; oldPath: string | null; status: Status; uncommitted: boolean;
+  commits: number; base: string | null; fingerprint: string;
+}
+export interface Overview {
+  branch: string | null; head: string | null; base: string | null; startLost: boolean;
+  commits: number; uncommitted: number; changes: Change[];
+}
+export interface FileTouch { path: string; oldPath: string | null; status: Status }
+export interface Commit {
+  id: string; time: number; subject: string; author: string; helpers: string[];
+  merge: boolean; files: FileTouch[]; fileCount: number;
+}
+export interface Recent { commits: Commit[]; cut: boolean }
+export interface Version { commit: string; path: string; time: number; subject: string; deleted: boolean }
+export interface FileHistory { uncommitted: boolean; versions: Version[] }
+export type Rev = { kind: 'disk' } | { kind: 'nothing' } | { kind: 'commit'; id: string } | { kind: 'before'; id: string };
+export interface Side { rev: Rev; path: string }
+export interface Segment { kind: 'same' | 'added' | 'removed'; text: string }
+export interface Row { old: number | null; new: number | null; segments: Segment[] }
+export interface Comparison {
+  kind: 'text' | 'same' | 'binary' | 'tooLarge' | 'protected';
+  added: number; removed: number; edited: number; rows: Row[];
+}
+export interface AddResult { state: State; added: string[]; skipped: { path: string; code: string }[] }

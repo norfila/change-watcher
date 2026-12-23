@@ -1,0 +1,60 @@
+# Change Visualizer
+
+A desktop app that shows what changed in your projects since you last looked. It is made for people who let AI agents work in several projects at once and lose track of what they commit.
+
+- **Since your last look:** many commits to one file become one comparison. "Mark all as seen" sets a new starting point.
+- **Watched files:** rules, skills and other files you star are always at the top.
+- **Compare:** with your last look, the previous version or any older one, word by word.
+- **Recent work:** commits joined into blocks of work.
+- **Heat map:** which files or folders change most, by day.
+
+English and German, light and dark.
+
+## It only reads
+
+The app never changes anything in a project, not even Git's own files.
+
+- All access is in `crates/repo-reader`, which has no function that writes. `clippy.toml` bans the known calls that could, as a safety net for later changes.
+- It reads Git data with a built-in library (libgit2) without network support. It never starts `git`, a hook or any other program.
+- The proof is a test that compares every file and time stamp of a repository, `.git` included, before and after all functions have run.
+- The window itself may only open the folder picker.
+- The app saves one settings file, in its own data folder (Windows: `%APPDATA%\io.github.norfila.changevisualizer`). The system's web view, which draws the window, keeps its cache under `%LOCALAPPDATA%`. A project that contains the settings folder can't be added.
+
+The contents of files that usually hold keys or passwords (`.kdbx`, `.pem`, `.env` and similar) are never shown or compared. If such a file is committed, libgit2 may read it to see whether it changed, as Git does.
+
+## Limits
+
+- Only files Git knows about are shown. Ignored files are not.
+- Changes appear when the window gets the focus or you press refresh, not live.
+- Built and tested on Windows only. The code has no Windows-specific parts, but macOS and Linux still need a build and a test.
+
+## Build
+
+Needs [Rust](https://rustup.rs), [Node.js](https://nodejs.org) 24 and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system.
+
+```
+npm install
+npm run desktop          # start for development
+npm run desktop:build    # build the program and an installer
+npm run desktop:build -- --no-bundle    # only the program, in target/release
+```
+
+Checks:
+
+```
+npm run typecheck
+npm run test:ui
+npm run test:locales
+cargo test --workspace
+npm run lint:readonly
+```
+
+The Rust tests need `git` to set up their trial repositories; the app does not.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `crates/repo-reader` | Reads repositories: overview, history, comparison |
+| `src-tauri` | The app window and its settings file |
+| `src` | The interface (React); texts are in `src/i18n/locales`, one file per language |

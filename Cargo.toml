@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = ["crates/repo-reader", "src-tauri"]
+default-members = ["crates/repo-reader"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+repo-reader = { path = "crates/repo-reader" }
+
+[workspace.lints.clippy]
+disallowed_methods = "deny"
+disallowed_types = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
