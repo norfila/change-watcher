@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, Search, Star } from 'lucide-react';
 import { Button, IconButton, Message } from '../components/Controls.tsx';
 import { FileName, StatusTag } from '../components/FileName.tsx';
-import { dateTime } from '../lib/format.ts';
+import { dateTime, number } from '../lib/format.ts';
 import { isOpened } from '../lib/seen.ts';
 import type { Change, Overview, Preferences, Project, Unread } from '../lib/types.ts';
 import { groupOf, isWatched } from '../lib/watched.ts';
@@ -17,6 +17,8 @@ type Section = Group | 'unread';
 
 interface Props {
   project: Project; preferences: Preferences; overview: Overview; selection: Selection | null;
+  /** Lines removed or rewritten along the way, by file; `null` until they are counted. */
+  removed: Record<string, number> | null;
   filter: string; onFilter: (text: string) => void;
   onSelect: Select; onStar: (path: string) => void;
   /** Both are missing when a fixed number of days is shown, because ticking off has no effect there. */
@@ -68,17 +70,19 @@ export function ChangesView(props: Props) {
   </>;
 }
 
-function ChangeRow({ change, tabStop, project, preferences, selection, onSelect, onStar, onSeen }: { change: Change; tabStop: boolean } & Props) {
+function ChangeRow({ change, tabStop, project, preferences, selection, removed, onSelect, onStar, onSeen }: { change: Change; tabStop: boolean } & Props) {
   const { t } = useTranslation();
   const starred = project.starred.includes(change.path);
   const byRule = !starred && isWatched(change, project, preferences);
   const opened = onSeen !== undefined && isOpened(project.seen, change);
+  const lost = removed?.[change.path] ?? 0;
   return <li className={`row ${opened ? 'is-opened' : ''}`}>
     <IconButton tabIndex={-1} label={t(starred ? 'unwatch' : byRule ? 'watchedByRule' : 'watch')} className={`star ${starred ? 'is-on' : byRule ? 'is-rule' : ''}`} aria-pressed={starred} onClick={() => onStar(change.path)}><Star size={14} /></IconButton>
     <button type="button" className="row-main" tabIndex={tabStop ? 0 : -1} aria-current={selection?.path === change.path || undefined} onClick={() => onSelect(selectChange(change, project.seen))}>
       <FileName path={change.path} />{opened && <span className="sr-only">{t('opened')}</span>}
       <StatusTag status={change.status} undone={change.undone} />
       {change.uncommitted && <span className="tag is-open">{t('uncommitted')}</span>}
+      {lost > 0 && <span className="removed-lines" title={t('removedHint', { count: lost, formatted: number(lost) })}>−{number(lost)}</span>}
       {change.commits > 1 && <span className="times" title={t('timesHint', { count: change.commits })}>{t('times', { count: change.commits })}</span>}
     </button>
     {onSeen && <IconButton tabIndex={-1} label={t('markFile')} className="tick" onClick={() => onSeen(change)}><Check size={15} /></IconButton>}

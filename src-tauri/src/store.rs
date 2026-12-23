@@ -23,6 +23,8 @@ pub struct Preferences {
     pub routine: Vec<String>,
     /// Files in which agents report; their new text is part of the news.
     pub reports: Vec<String>,
+    /// Widths of the panes the user has resized, in pixels.
+    pub panes: HashMap<String, u32>,
 }
 
 impl Default for Preferences {
@@ -35,6 +37,7 @@ impl Default for Preferences {
             watched: list(&["Rules/", "Skills/", "AGENTS.md", "CLAUDE.md"]),
             routine: list(&["HANDOVER.md", "BACKLOG.md", "DECISIONS.md", "_trash/", "*.lock", "package-lock.json"]),
             reports: list(&["HANDOVER.md", "DECISIONS.md"]),
+            panes: HashMap::new(),
         }
     }
 }

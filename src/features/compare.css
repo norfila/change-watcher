@@ -1,6 +1,7 @@
 .compare { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--panel); }
 .compare.is-empty { align-items: center; justify-content: center; gap: 10px; color: var(--secondary); }
-.compare > header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 4px 16px; }
+.compare > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 10px 4px 16px; }
+.compare > header .segmented { white-space: nowrap; }
 .compare > header .name { font-weight: 600; font-size: 15px; }
 .compare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 16px 10px; border-bottom: 1px solid var(--border); color: var(--secondary); font-size: 13px; }
 .compare-bar .app-select { max-width: min(320px, 60%); }
@@ -9,6 +10,9 @@
 .counts .is-removed { color: var(--removed); }
 .compare-body { flex: 1; overflow: auto; padding: 8px 0 72px; }
 .compare-body > .message { margin: 4px 16px; }
+.is-new-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.is-new-file > span { flex: 1 1 220px; }
+.is-new-file .button { flex: none; }
 .rows { font: 13px/1.6 ui-monospace, 'Cascadia Mono', Consolas, monospace; tab-size: 4; }
 .rows.is-prose { font: 14px/1.65 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
 .rows > .button { margin: 12px 16px; }

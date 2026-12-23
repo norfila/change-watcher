@@ -82,6 +82,7 @@ fn reading_changes_nothing() {
     let first = recent.commits.last().unwrap().id.clone();
     for start in [Start::Days(7), Start::Commit(first.clone()), Start::Commit("0".repeat(40))] {
         reader.overview(&start, &HashMap::new()).unwrap();
+        reader.removed_lines(&start, &HashMap::new()).unwrap();
         assert!(!reader.work_since(&start, 100).unwrap().commits.is_empty());
         // Outdated marks make it look for changes that were undone.
         for commit in [None, Some(first.clone()), Some(recent.commits[0].id.clone())] {
@@ -306,6 +307,35 @@ fn versions_follow_a_rename_and_key_files_stay_closed() {
     let vault = reader.compare((&Rev::Nothing, "Passwörter.kdbx"), (&Rev::Disk, "Passwörter.kdbx")).unwrap();
     assert_eq!((vault.kind, vault.rows.len()), (Kind::Protected, 0));
     assert_eq!(reader.recent(30, 10).unwrap().commits[0].helpers, ["Claude"]);
+}
+
+#[test]
+fn lines_removed_along_the_way_are_counted() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    git(dir, &["init", "-q", "-b", "main"]);
+    git(dir, &["config", "core.autocrlf", "false"]);
+    fs::write(dir.join("new.md"), "a\nb\nc\nd\ne\nf\n").unwrap();
+    fs::write(dir.join("gone.md"), "x\ny\n").unwrap();
+    fs::write(dir.join("k.pem"), "1\n2\n").unwrap();
+    commit(dir, "first");
+    fs::write(dir.join("new.md"), "a\nb\nc\nd\ne\n").unwrap();
+    fs::write(dir.join("k.pem"), "1\n").unwrap();
+    commit(dir, "one line less");
+    let reader = RepoReader::open(dir).unwrap();
+    let marked = reader.recent(30, 10).unwrap().commits.into_iter().find(|c| c.subject == "one line less").unwrap().id;
+    git(dir, &["mv", "new.md", "moved.md"]);
+    fs::remove_file(dir.join("gone.md")).unwrap();
+    commit(dir, "move");
+    fs::write(dir.join("moved.md"), "a\nb\nC\nd\n").unwrap();
+
+    // Everything is new since the start, and still three lines were removed or rewritten.
+    let all = reader.removed_lines(&Start::Nothing, &HashMap::new()).unwrap();
+    assert_eq!(all, HashMap::from([("moved.md".to_string(), 3)]));
+    // Ticked off after the first of them.
+    let mark = FileMark { fingerprint: "old".into(), commit: Some(marked), uncommitted: false };
+    let rest = reader.removed_lines(&Start::Nothing, &HashMap::from([("moved.md".to_string(), mark)])).unwrap();
+    assert_eq!(rest["moved.md"], 2);
 }
 
 #[test]

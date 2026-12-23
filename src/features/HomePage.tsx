@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, FileText, RefreshCw, Star } from 'lucide-react';
 import { Button, IconButton, Message } from '../components/Controls.tsx';
+import { Splitter, paneStyle } from '../components/Splitter.tsx';
+import type { Resize } from '../components/Splitter.tsx';
 import { FileName, StatusTag } from '../components/FileName.tsx';
 import { dateTime, dayTitle, number, splitPath, time } from '../lib/format.ts';
 import { storiesOf } from '../lib/news.ts';
@@ -32,7 +34,7 @@ interface Props {
   /** When the projects were read last, in seconds. */
   readAt: number;
   pins: Record<string, PinCheck[]>; pinActions: PinActions;
-  onOpen: Open; onRefresh: () => void;
+  onOpen: Open; onRefresh: () => void; onResize: Resize;
 }
 /** The first `limit` items; one more is not worth a button. */
 const first = <T,>(list: T[], limit: number, all = false) => all || list.length <= limit + 1 ? list : list.slice(0, limit);
@@ -40,7 +42,7 @@ const first = <T,>(list: T[], limit: number, all = false) => all || list.length 
 interface Item { project: Project; story: Story; reports: Report[]; watched: string[] }
 interface Uncommitted { project: Project; changes: Change[]; reports: Report[] }
 
-export function HomePage({ projects, overviews, news, preferences, readAt, pins, pinActions, onOpen, onRefresh }: Props) {
+export function HomePage({ projects, overviews, news, preferences, readAt, pins, pinActions, onOpen, onRefresh, onResize }: Props) {
   const { t } = useTranslation();
   const page = useRef<HTMLElement>(null);
   const [limit, setLimit] = useState(STORIES_AT_ONCE);
@@ -89,7 +91,7 @@ export function HomePage({ projects, overviews, news, preferences, readAt, pins,
         <p className="facts"><span>{t('news.commits', { count: commits, formatted: number(commits), projects: t('news.projects', { count: active }) })}</span><span>{t('news.readAt', { time: time(readAt) })}</span></p></div>
       <IconButton label={t('refresh')} className={Object.values(overviews).some(o => o.busy) ? 'is-busy' : ''} onClick={onRefresh}><RefreshCw size={16} /></IconButton>
     </header>
-    <div className="news">
+    <div className="news" style={paneStyle(preferences.panes, 'watched')}>
       <div className="feed">
         {projects.map(project => <PinAlerts key={project.id} {...{ project, ...pinActions }} checks={pins[project.id]} named onOpen={selection => onOpen(project.id, { selection })} />)}
         {broken.map(({ project, error }) => <Message key={project.id} tone="error"><strong>{project.name}:</strong> {t(`error.${error}`)}</Message>)}
@@ -102,6 +104,7 @@ export function HomePage({ projects, overviews, news, preferences, readAt, pins,
         {quiet.length > 0 && <p className="feed-quiet">{t('news.quiet')} {quiet.map(project => <button key={project.id} type="button" className="link" onClick={() => onOpen(project.id)}>{project.name}</button>)}</p>}
         <p className="feed-source">{t('news.source')}</p>
       </div>
+      <Splitter pane="watched" after onResize={onResize} />
       <WatchedFiles {...{ projects, overviews, preferences, onOpen }} />
     </div>
   </main>;

@@ -14,6 +14,7 @@ mod compare;
 mod error;
 mod history;
 mod overview;
+mod removed;
 mod repo;
 mod sentence;
 

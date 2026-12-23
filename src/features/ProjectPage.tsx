@@ -6,6 +6,8 @@ import { Select } from '../components/Select.tsx';
 import { backend } from '../lib/backend.ts';
 import { dateTime, number } from '../lib/format.ts';
 import type { Change, Layout, Overview, Preferences, Project } from '../lib/types.ts';
+import { Splitter, paneStyle } from '../components/Splitter.tsx';
+import type { Resize } from '../components/Splitter.tsx';
 import { needsLook } from '../lib/usePins.ts';
 import type { PinCheck } from '../lib/usePins.ts';
 import { isOpened } from '../lib/seen.ts';
@@ -25,12 +27,12 @@ const VIEWS = ['changes', 'recent', 'heat'] as const;
 interface Props {
   project: Project; preferences: Preferences; sinceLook: Loaded<Overview> | undefined; refresh: number; first: Target;
   pins: PinCheck[] | undefined; pinActions: PinActions; onPin: (draft: Draft) => void;
-  onRefresh: () => void; onStar: (path: string) => void; onRemove: () => void; onLayout: (layout: Layout) => void;
+  onRefresh: () => void; onStar: (path: string) => void; onRemove: () => void; onLayout: (layout: Layout) => void; onResize: Resize;
   onOpened: (path: string, change: Change | undefined) => void; onForget: (path?: string) => void;
   onSeenAll: (overview: Overview) => void; onSeenFile: (overview: Overview, change: Change) => void;
 }
 
-export function ProjectPage({ project, preferences, sinceLook, refresh, first, pins, pinActions, onPin, onRefresh, onStar, onRemove, onLayout, onOpened, onForget, onSeenAll, onSeenFile }: Props) {
+export function ProjectPage({ project, preferences, sinceLook, refresh, first, pins, pinActions, onPin, onRefresh, onStar, onRemove, onLayout, onResize, onOpened, onForget, onSeenAll, onSeenFile }: Props) {
   const { t } = useTranslation();
   const [view, setView] = useState<(typeof VIEWS)[number]>('changes');
   const [start, setStart] = useState('seen');
@@ -42,6 +44,8 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
 
   const days = start === 'seen' ? null : Number(start);
   const chosen = useLoad<Overview | null>(async () => days === null ? null : backend.overview(project.id, days), `${refresh} ${start}`, start);
+  // Counted after the list is there, because it takes longer.
+  const removed = useLoad(() => backend.removedLines(project.id, days ?? project.seen), `${refresh} ${start} ${project.seen.at} ${project.seen.commit}`, `${start} ${project.seen.at}`);
   const recent = useLoad(() => backend.recent(project.id, Number(range)), `${refresh} ${range}`, range);
   const overview = days === null ? sinceLook ?? { data: null, error: null, busy: true } : chosen;
   const { data } = overview;
@@ -62,6 +66,8 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
   const lastDays = (count: number) => ({ value: String(count), label: t('start.days', { count }) });
   const wide = view === 'heat' && !selection;
   const shape = wide ? 'is-wide' : selection && expanded ? 'is-expanded' : preferences.layout === 'split' ? 'is-split' : '';
+
+  const pane = preferences.layout === 'split' ? 'split' : 'list';
 
   return <main className="page">
     <header className="page-head">
@@ -84,13 +90,13 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
         : <Select label={t('recent.range')} value={range} onChange={setRange} options={[7, 14, 30].map(lastDays)} />}</span>
     </nav>
     {pins?.some(needsLook) && <div className="pin-alerts"><PinAlerts {...{ project, ...pinActions }} checks={pins} onOpen={lost => { setView('changes'); setSelection(lost); }} /></div>}
-    <div className={`columns ${shape}`}>
+    <div className={`columns ${shape}`} style={paneStyle(preferences.panes, pane)}>
       <div className="list" ref={list} tabIndex={-1}>
         {view === 'changes'
           ? overview.error ? <Message tone="error">{t(`error.${overview.error}`)}</Message>
             : !data ? <Message>{t('loading')}</Message>
             : <>{data.startLost && <Message tone="note">{t('startLost')}</Message>}
-              <ChangesView {...{ project, preferences, selection, onStar, filter }} overview={data} onFilter={setFilter} onSelect={setSelection}
+              <ChangesView {...{ project, preferences, selection, onStar, filter }} removed={removed.data} overview={data} onFilter={setFilter} onSelect={setSelection}
                 onSeen={sinceSeen ? change => leave(change.path, () => onSeenFile(data, change)) : undefined}
                 onForget={sinceSeen ? path => path === undefined ? onForget() : leave(path, () => onForget(path)) : undefined} /></>
           : recent.error ? <Message tone="error">{t(`error.${recent.error}`)}</Message>
@@ -98,6 +104,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
           : view === 'recent' ? <RecentView recent={recent.data} selection={selection} onSelect={setSelection} />
           : <HeatView recent={recent.data} days={Number(range)} preferences={preferences} selection={selection} onSelect={setSelection} />}
       </div>
+      {!wide && shape !== 'is-expanded' && <Splitter pane={pane} onResize={onResize} />}
       {!wide && <ComparePane projectId={project.id} selection={selection} sinceLastLook={start === 'seen' && project.seen.at !== null} refresh={refresh}
         layout={preferences.layout} onLayout={onLayout} expanded={expanded} onExpand={() => setExpanded(!expanded)} onClose={close} openKey={openKey} onPin={onPin} onOpened={() => selection && onOpened(selection.path, opened)} />}
     </div>

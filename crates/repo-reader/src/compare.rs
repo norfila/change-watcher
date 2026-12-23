@@ -137,7 +137,7 @@ impl Comparison {
     }
 }
 
-fn is_protected(path: &str) -> bool {
+pub(crate) fn is_protected(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path).to_lowercase();
     let secret_env = (name == ".env" || name.starts_with(".env.")) && name != ".env.example";
     secret_env || name.rsplit_once('.').is_some_and(|(_, ext)| PROTECTED.contains(&ext))

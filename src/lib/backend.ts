@@ -18,6 +18,8 @@ export const backend = {
   listFiles: (id: string) => invoke<string[]>('list_files', { id }),
   /** Either for a fixed number of days, or since the last look as given in `since`. */
   overview: (id: string, since: number | Seen) => invoke<Overview>('overview', typeof since === 'number' ? { id, days: since } : { id, seen: since }),
+  /** Lines removed or rewritten, by file, for the same time as `overview`. */
+  removedLines: (id: string, since: number | Seen) => invoke<Record<string, number>>('removed_lines', typeof since === 'number' ? { id, days: since } : { id, seen: since }),
   workSince: (id: string, seen: Seen) => invoke<Recent>('work_since', { id, seen }),
   recent: (id: string, days: number) => invoke<Recent>('recent', { id, days }),
   fileHistory: (id: string, path: string) => invoke<FileHistory>('file_history', { id, path }),

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { FolderPlus, Keyboard, Newspaper, PinOff, Settings, X } from 'lucide-react';
 import { Button, IconButton, Message } from './components/Controls.tsx';
 import { Dialog } from './components/Dialog.tsx';
+import { Splitter, paneStyle } from './components/Splitter.tsx';
+import type { Pane } from './components/Splitter.tsx';
 import { HomePage } from './features/HomePage.tsx';
 import type { Target } from './features/HomePage.tsx';
 import { KeysDialog } from './features/KeysDialog.tsx';
@@ -118,6 +120,14 @@ export default function App() {
     if (text !== undefined) setNotice({ text, undo: () => { setNotice(null); setPins(id, () => before); } });
     save(() => backend.setPins(id, pins));
   }
+  function setPane(pane: Pane, width: number | null) {
+    const { current } = latest;
+    if (!current) return;
+    const { [pane]: _, ...others } = current.preferences.panes;
+    const preferences = { ...current.preferences, panes: width === null ? others : { ...others, [pane]: width } };
+    setState({ ...current, preferences });
+    save(() => backend.savePreferences(preferences));
+  }
   const pinActions = {
     onUnpin: ({ id }: Project, pin: Pin) => setPins(id, pins => pins.filter(p => !samePin(p, pin)), t('pins.unpinned')),
     onMove: ({ id }: Project, pin: Pin, path: string) => setPins(id, pins => [...pins.filter(p => !samePin(p, pin) && !samePin(p, { ...pin, path })), { ...pin, path }], t('pins.moved', { path })),
@@ -130,7 +140,7 @@ export default function App() {
   });
 
   if (!state) return <div className="center">{notice ? <Message tone="error">{notice.text}</Message> : <Message>{t('loading')}</Message>}</div>;
-  return <div className="app">
+  return <div className="app" style={paneStyle(state.preferences.panes, 'sidebar')}>
     <aside className="sidebar">
       <nav aria-label={t('projects')}>
         <button type="button" className="nav" aria-current={!project || undefined} onClick={() => setOpen({ id: null, first: {} })}><Newspaper size={16} aria-hidden="true" /><span>{t('news.title')}</span></button>
@@ -146,9 +156,11 @@ export default function App() {
       <div className="sidebar-end"><Button className="is-quiet" onClick={() => setDialog('settings')}><Settings size={16} aria-hidden="true" />{t('settings')}</Button>
         <IconButton label={t('keys.open')} onClick={() => setDialog('keys')}><Keyboard size={16} /></IconButton></div>
     </aside>
+    <Splitter pane="sidebar" onResize={setPane} />
     {project
       ? <ProjectPage key={project.id} project={project} preferences={state.preferences} sinceLook={overviews[project.id]} refresh={refresh} first={open.first} pins={pins[project.id]} pinActions={pinActions} onPin={setDraft} onRefresh={reload}
           onRemove={() => setDialog('remove')}
+          onResize={setPane}
           onLayout={layout => save(() => backend.savePreferences({ ...state.preferences, layout }))}
           onStar={path => save(() => backend.setStarred(project.id, project.starred.includes(path) ? project.starred.filter(p => p !== path) : [...project.starred, path]))}
           onSeenAll={overview => {
@@ -161,7 +173,7 @@ export default function App() {
           onOpened={(path, change) => setSeen(project.id, seen => openedFile(seen, path, change))}
           onForget={path => setSeen(project.id, seen => forgetUnread(seen, path), t('unread.forgotten', { name: path === undefined ? t('unread.all') : splitPath(path).name }))} />
       : projects.length
-        ? <HomePage {...{ projects, overviews, news, readAt, pins, pinActions }} preferences={state.preferences} onRefresh={reload} onOpen={(id, first = {}) => setOpen({ id, first })} />
+        ? <HomePage {...{ projects, overviews, news, readAt, pins, pinActions }} preferences={state.preferences} onRefresh={reload} onResize={setPane} onOpen={(id, first = {}) => setOpen({ id, first })} />
         : <main className="center"><section className="welcome"><h1>{t('welcome.title')}</h1><p>{t('welcome.text')}</p><Button primary onClick={() => void add()}><FolderPlus size={16} aria-hidden="true" />{t('addProject')}</Button></section></main>}
     <div className="notice-area" aria-live="polite">{notice && <div className={`notice ${notice.error ? 'is-error' : ''}`}>
       <span>{notice.text}</span>{notice.undo && <Button onClick={notice.undo}>{t('undo')}</Button>}<IconButton label={t('close')} onClick={() => setNotice(null)}><X size={14} /></IconButton></div>}</div>

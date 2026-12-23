@@ -115,13 +115,13 @@ impl RepoReader {
 /// elsewhere. Unless told not to, libgit2 rewrites the repository's index when
 /// it finds a file whose time changed but whose content did not.
 #[allow(clippy::disallowed_methods)]
-fn read_only_options() -> DiffOptions {
+pub(crate) fn read_only_options() -> DiffOptions {
     let mut options = DiffOptions::new();
     options.update_index(false);
     options
 }
 
-fn collect(mut diff: git2::Diff) -> Result<Vec<Delta1>> {
+pub(crate) fn find_renames(diff: &mut git2::Diff) -> Result<()> {
     let (mut added, mut deleted) = (false, false);
     for delta in diff.deltas() {
         added |= delta.status() == Delta::Added;
@@ -130,6 +130,11 @@ fn collect(mut diff: git2::Diff) -> Result<Vec<Delta1>> {
     if added && deleted && diff.deltas().len() <= RENAME_LIMIT {
         diff.find_similar(Some(DiffFindOptions::new().renames(true)))?;
     }
+    Ok(())
+}
+
+fn collect(mut diff: git2::Diff) -> Result<Vec<Delta1>> {
+    find_renames(&mut diff)?;
     let text = |p: Option<&[u8]>| p.map(|b| String::from_utf8_lossy(b).into_owned());
     Ok(diff
         .deltas()

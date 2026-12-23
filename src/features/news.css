@@ -1,4 +1,5 @@
-.news { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 760px) minmax(260px, 340px); justify-content: space-between; align-items: start; gap: 12px 36px; padding: 0 20px 72px; }
+.news { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) 0 var(--watched, minmax(260px, 340px)); align-items: start; padding: 0 20px 72px; }
+.feed { max-width: 924px; padding-right: 24px; }
 .feed-day { margin: 18px 0 4px; font-size: 13px; color: var(--secondary); }
 .feed > section:first-child .feed-day { margin-top: 6px; }
 .feed-quiet, .feed-source, .watched-none { margin-top: 18px; color: var(--secondary); font-size: 13px; }
@@ -27,11 +28,13 @@
 .entry-title { overflow-wrap: anywhere; }
 .entry-start { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); font-size: 13px; }
 .entry-body { display: grid; gap: 6px; max-width: 70ch; margin: 2px 0 8px 23px; color: var(--secondary); overflow-wrap: anywhere; }
-.watched { position: sticky; top: 0; padding-top: 6px; }
+.watched { position: sticky; top: 0; min-width: 0; padding: 6px 0 0 20px; }
 .watched h2 { margin-bottom: 2px; }
 .watched h3 { margin-top: 12px; font-size: 14px; font-weight: 600; }
 .watched ul { margin: 2px -8px 0; }
 .watched .message { padding: 8px 0; }
 @media (max-width: 1080px) {
-  .news { grid-template-columns: minmax(0, 1fr) 220px; gap: 12px 24px; }
+  .news { grid-template-columns: minmax(0, 1fr) 0 var(--watched, 236px); }
+  .feed { padding-right: 14px; }
+  .watched { padding-left: 16px; }
 }

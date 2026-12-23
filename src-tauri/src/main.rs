@@ -2,7 +2,7 @@
 
 mod store;
 
-use repo_reader::{discover, Comparison, Error, FileHistory, Found, Overview, Recent, RepoReader, Result, Rev, Start, Trace};
+use repo_reader::{discover, Comparison, Error, FileHistory, FileMark, Found, Overview, Recent, RepoReader, Result, Rev, Start, Trace};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -152,12 +152,24 @@ fn list_files(app: App, id: String) -> Result<Vec<String>> {
 #[tauri::command(async)]
 fn overview(app: App, id: String, days: Option<i64>, seen: Option<Seen>) -> Result<Overview> {
     let project = project(&app, &id)?;
-    let reader = RepoReader::open(&project.path)?;
-    if let Some(days) = days {
-        return reader.overview(&Start::Days(days.clamp(1, 3650)), &HashMap::new());
+    let (start, marks) = range(days, seen.unwrap_or(project.seen));
+    RepoReader::open(&project.path)?.overview(&start, &marks)
+}
+
+/// Lines removed or rewritten by file, for the same time as the overview.
+#[tauri::command(async)]
+fn removed_lines(app: App, id: String, days: Option<i64>, seen: Option<Seen>) -> Result<HashMap<String, usize>> {
+    let project = project(&app, &id)?;
+    let (start, marks) = range(days, seen.unwrap_or(project.seen));
+    RepoReader::open(&project.path)?.removed_lines(&start, &marks)
+}
+
+/// Marks only count since the last look.
+fn range(days: Option<i64>, seen: Seen) -> (Start, HashMap<String, FileMark>) {
+    match days {
+        Some(days) => (Start::Days(days.clamp(1, 3650)), HashMap::new()),
+        None => (start_of(&seen), seen.files),
     }
-    let seen = seen.unwrap_or(project.seen);
-    reader.overview(&start_of(&seen), &seen.files)
 }
 
 fn start_of(seen: &Seen) -> Start {
@@ -214,7 +226,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, set_pins, find_sentence, trace_sentence, list_files, overview, work_since, recent, file_history, compare
+            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, set_pins, find_sentence, trace_sentence, list_files, overview, removed_lines, work_since, recent, file_history, compare
         ])
         .run(tauri::generate_context!())
         .expect("the app window could not be opened");

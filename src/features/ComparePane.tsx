@@ -17,6 +17,8 @@ import type { Selection } from './selection.ts';
 import './compare.css';
 
 const ROWS_AT_ONCE = 1500;
+/** As many as `file_history` returns; with that many, the oldest one may not be the first. */
+const VERSIONS_LISTED = 100;
 /** So long has a file to be on the screen before it counts as opened; passing by is not enough. */
 const OPENED_AFTER = 1000;
 
@@ -67,6 +69,13 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
   ], [t, origin, sinceLastLook, history.data]);
 
   const data = useUnchanged(comparison.data);
+  // All of a new file counts as added, so what was taken out of it later would go unnoticed.
+  const versions = history.data?.versions ?? [];
+  const gone = versions.findIndex(version => version.deleted);
+  const kept = gone < 0 ? versions : versions.slice(0, gone);
+  const later = kept.length - (history.data?.uncommitted ? 0 : 1);
+  const isNew = choice === 'start' && data?.kind === 'text' && data.rows.length > 0 && data.rows.every(row => row.old === null);
+  const firstVersion = isNew && later > 0 && versions.length < VERSIONS_LISTED ? kept.at(-1) : undefined;
   const titles: [string, string] = choice === 'commit' ? [t('compare.before'), t('compare.after')]
     : [options.find(option => option.value === choice)?.label ?? '', t('compare.now')];
   const body = useRef<HTMLDivElement>(null);
@@ -122,6 +131,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
       {origin.kind === 'start' && origin.undone && choice === 'start' && <Message tone="note">{t('undone.note')}{data?.kind === 'same' && ` ${t('undone.gone')}`}</Message>}
       {origin.kind === 'start' && origin.unreadSince !== null && choice === 'start' && <Message tone="note">{t('unread.note', { date: dateTime(origin.unreadSince) })}</Message>}
       {origin.kind === 'pin' && choice === 'pin' && <Message tone="note">{t('pins.note', { text: origin.text })}</Message>}
+      {firstVersion && <div className="message note is-new-file"><span>{t('newFile.note', { count: later })}</span><Button onClick={() => setChoice(firstVersion.commit)}>{t('newFile.show')}</Button></div>}
       {selection.oldPath && choice !== 'nothing' && <Message tone="note">{t('movedFrom', { path: selection.oldPath })}</Message>}
       {comparison.error || (!sides && history.error)
         ? <Message tone="error">{t(`error.${comparison.error ?? history.error}`)}</Message>

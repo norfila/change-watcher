@@ -1,5 +1,7 @@
 export type Layout = 'inline' | 'split';
-export interface Preferences { language: string; theme: string; layout: Layout; watched: string[]; routine: string[]; reports: string[] }
+export interface Preferences { language: string; theme: string; layout: Layout; watched: string[]; routine: string[]; reports: string[]; panes: Panes }
+/** Widths the user has chosen, in pixels. */
+export type Panes = Partial<Record<'sidebar' | 'list' | 'split' | 'watched', number>>;
 export interface FileMark { fingerprint: string; commit: string | null; uncommitted: boolean }
 /** A watched file that was marked as seen without being opened. */
 export interface Unread { base: string | null; oldPath: string | null; at: number; opened: boolean }
