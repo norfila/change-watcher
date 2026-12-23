@@ -82,6 +82,12 @@ fn reading_changes_nothing() {
     let first = recent.commits.last().unwrap().id.clone();
     for start in [Start::Days(7), Start::Commit(first.clone()), Start::Commit("0".repeat(40))] {
         reader.overview(&start, &HashMap::new()).unwrap();
+        // Outdated marks make it look for changes that were undone.
+        for commit in [None, Some(first.clone()), Some(recent.commits[0].id.clone())] {
+            let mark = FileMark { fingerprint: "old".into(), commit, uncommitted: true };
+            let marks = ["notes.md", "gone.md", "never.md"].map(|path| (path.to_string(), mark.clone()));
+            assert!(reader.overview(&start, &marks.into()).unwrap().changes.iter().any(|c| c.undone));
+        }
     }
     for version in reader.versions("Rules/tests.md", 50).unwrap() {
         for rev in [Rev::Commit(version.commit.clone()), Rev::Before(version.commit.clone()), Rev::Nothing] {
@@ -135,7 +141,7 @@ fn overview_lists_everything_since_the_last_look() {
 
     // Ticked off: gone from the list until the file changes again.
     let new = overview.changes.iter().find(|c| c.path == "new.md").unwrap();
-    let mark = FileMark { fingerprint: new.fingerprint.clone(), commit: overview.head.clone() };
+    let mark = FileMark { fingerprint: new.fingerprint.clone(), commit: overview.head.clone(), uncommitted: new.uncommitted };
     let marks = HashMap::from([("new.md".to_string(), mark)]);
     let has_new = |marks: &HashMap<_, _>| {
         let o = reader.overview(&Start::Commit(first.clone()), marks).unwrap();
@@ -144,6 +150,137 @@ fn overview_lists_everything_since_the_last_look() {
     assert!(!has_new(&marks));
     fs::write(temp.path().join("new.md"), "new and longer\n").unwrap();
     assert!(has_new(&marks));
+}
+
+/// Ticks one file off and returns what the list says about later changes.
+struct Ticked {
+    dir: tempfile::TempDir,
+    start: Start,
+    marks: HashMap<String, FileMark>,
+}
+
+impl Ticked {
+    /// `Rules/a.md` and `b.md` are committed and marked as seen; `work` then changes something and `path` is ticked off.
+    fn new(path: &str, work: impl Fn(&Path)) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        fs::create_dir(dir.path().join("Rules")).unwrap();
+        fs::write(dir.path().join("Rules/a.md"), "never push\nask first\nkeep it short\n").unwrap();
+        fs::write(dir.path().join("b.md"), "b\n").unwrap();
+        commit(dir.path(), "first");
+        let head = RepoReader::open(dir.path()).unwrap().overview(&Start::Nothing, &HashMap::new()).unwrap().head;
+        let mut ticked = Self { dir, start: Start::Commit(head.unwrap()), marks: HashMap::new() };
+        work(ticked.dir.path());
+        ticked.tick(path);
+        assert!(ticked.list().iter().all(|c| c.0 != path), "a ticked file is not listed");
+        ticked
+    }
+
+    fn overview(&self) -> repo_reader::Overview {
+        RepoReader::open(self.dir.path()).unwrap().overview(&self.start, &self.marks).unwrap()
+    }
+
+    fn tick(&mut self, path: &str) {
+        let overview = self.overview();
+        let change = overview.changes.iter().find(|c| c.path == path).expect("listed before it is ticked off");
+        if let Some(old) = &change.old_path {
+            self.marks.remove(old);
+        }
+        let mark = FileMark { fingerprint: change.fingerprint.clone(), commit: overview.head.clone(), uncommitted: change.uncommitted };
+        self.marks.insert(path.into(), mark);
+    }
+
+    fn list(&self) -> Vec<(String, &'static str, bool)> {
+        self.overview().changes.into_iter().map(|c| (c.path, c.status, c.undone)).collect()
+    }
+}
+
+fn weaken(dir: &Path) {
+    fs::write(dir.join("Rules/a.md"), "ask first\nkeep it short\n").unwrap();
+}
+
+fn restore(dir: &Path) {
+    fs::write(dir.join("Rules/a.md"), "never push\nask first\nkeep it short\n").unwrap();
+}
+
+#[test]
+fn a_ticked_change_that_is_undone_comes_back() {
+    let mut t = Ticked::new("Rules/a.md", |dir| {
+        weaken(dir);
+        commit(dir, "weaker");
+    });
+    restore(t.dir.path());
+    assert_eq!(t.list().len(), 1, "undone, not committed yet");
+    commit(t.dir.path(), "undo");
+    assert_eq!(t.list(), [("Rules/a.md".into(), "modified", true)]);
+
+    // The comparison starts at the version that was ticked off, and counts from there.
+    let change = t.overview().changes.remove(0);
+    assert_eq!(change.commits, 1);
+    let reader = RepoReader::open(t.dir.path()).unwrap();
+    let rows = reader.compare((&Rev::Commit(change.base.unwrap()), "Rules/a.md"), (&Rev::Disk, "Rules/a.md")).unwrap();
+    assert_eq!((rows.added, rows.removed), (1, 0));
+
+    t.tick("Rules/a.md");
+    assert_eq!(t.list(), []);
+}
+
+#[test]
+fn ticked_uncommitted_work_that_is_thrown_away_comes_back() {
+    let mut t = Ticked::new("Rules/a.md", weaken);
+    git(t.dir.path(), &["checkout", "-q", "--", "Rules/a.md"]);
+    assert_eq!(t.list(), [("Rules/a.md".into(), "modified", true)]);
+    t.tick("Rules/a.md");
+    assert_eq!(t.list(), []);
+
+    let t = Ticked::new("new.md", |dir| fs::write(dir.join("new.md"), "new\n").unwrap());
+    assert_eq!(t.overview().seen_open, ["new.md"]);
+    fs::remove_file(t.dir.path().join("new.md")).unwrap();
+    assert_eq!(t.list(), [("new.md".into(), "deleted", true)]);
+}
+
+#[test]
+fn a_ticked_deletion_or_move_that_is_undone_comes_back() {
+    let t = Ticked::new("b.md", |dir| {
+        fs::remove_file(dir.join("b.md")).unwrap();
+        commit(dir, "delete");
+    });
+    git(t.dir.path(), &["revert", "--no-edit", "HEAD"]);
+    assert_eq!(t.list(), [("b.md".into(), "added", true)]);
+
+    let mut t = Ticked::new("c.md", |dir| {
+        git(dir, &["mv", "Rules/a.md", "c.md"]);
+        commit(dir, "move");
+    });
+    git(t.dir.path(), &["revert", "--no-edit", "HEAD"]);
+    assert_eq!(t.list(), [("Rules/a.md".into(), "renamed", true)]);
+    t.tick("Rules/a.md");
+    assert_eq!(t.list(), []);
+}
+
+#[test]
+fn a_ticked_file_with_only_a_new_time_stays_quiet() {
+    let mut t = Ticked::new("Rules/a.md", |dir| {
+        weaken(dir);
+        commit(dir, "weaker");
+    });
+    // "Mark all as seen" moves the start here, and the mark may still be around.
+    t.start = Start::Commit(t.overview().head.unwrap());
+    std::thread::sleep(Duration::from_millis(20));
+    weaken(t.dir.path());
+    assert_eq!(t.list(), []);
+}
+
+/// The move itself was seen, so a later change is compared with the file in its new place.
+#[test]
+fn a_change_after_a_ticked_move_is_a_normal_change() {
+    let t = Ticked::new("c.md", |dir| {
+        git(dir, &["mv", "Rules/a.md", "c.md"]);
+        commit(dir, "move");
+    });
+    fs::write(t.dir.path().join("c.md"), "never push\nask first\nkeep it very short\n").unwrap();
+    let change = t.overview().changes.remove(0);
+    assert_eq!((change.path.as_str(), change.old_path, change.status), ("c.md", None, "modified"));
 }
 
 #[test]

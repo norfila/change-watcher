@@ -4,6 +4,7 @@ import { matches } from './patterns.ts';
 import { areaOf, groupIntoBlocks, heatMap } from './history.ts';
 import { foldUnchanged, sideBySide } from './rows.ts';
 import { seenAll, seenFile } from './seen.ts';
+import { groupOf } from './watched.ts';
 import type { Change, Commit, Overview, Row } from './types.ts';
 
 const commit = (id: string, time: number, ...paths: string[]): Commit => ({
@@ -53,12 +54,13 @@ test('unchanged lines fold and nothing gets lost', () => {
 });
 
 test('marking as seen keeps what was ticked off and remembers uncommitted files', () => {
-  const change = (path: string, uncommitted: boolean): Change => ({ path, uncommitted, fingerprint: `new ${path}`, oldPath: null, status: 'modified', commits: 1, base: 'old' });
-  const overview: Overview = { branch: 'main', head: 'head', base: 'old', startLost: false, commits: 1, uncommitted: 2, changes: [change('open.md', true), change('done.md', false)] };
-  const mark = (fingerprint: string) => ({ fingerprint, commit: 'old' });
-  const seen = { at: null, commit: null, files: { 'ticked.md': mark('t'), 'done.md': mark('earlier') } };
-  assert.deepEqual(seenAll(seen, overview, 5), { at: 5, commit: 'head', files: { 'ticked.md': { fingerprint: 't', commit: 'head' }, 'open.md': { fingerprint: 'new open.md', commit: 'head' } } });
-  assert.deepEqual(seenFile(seen, overview, overview.changes[1]).files['done.md'], { fingerprint: 'new done.md', commit: 'head' });
+  const change = (path: string, uncommitted: boolean): Change => ({ path, uncommitted, fingerprint: `new ${path}`, oldPath: null, status: 'modified', commits: 1, base: 'old', undone: false });
+  const overview: Overview = { branch: 'main', head: 'head', base: 'old', startLost: false, commits: 1, uncommitted: 2, changes: [change('open.md', true), change('done.md', false)], seenOpen: ['ticked.md'] };
+  const mark = (fingerprint: string) => ({ fingerprint, commit: 'old', uncommitted: false });
+  const seen = { at: null, commit: null, files: { 'ticked.md': mark('t'), 'committed.md': mark('c'), 'done.md': mark('earlier') } };
+  assert.deepEqual(seenAll(seen, overview, 5), { at: 5, commit: 'head', files: { 'ticked.md': { fingerprint: 't', commit: 'head', uncommitted: true }, 'open.md': { fingerprint: 'new open.md', commit: 'head', uncommitted: true } } });
+  assert.deepEqual(seenFile(seen, overview, overview.changes[1]).files['done.md'], { fingerprint: 'new done.md', commit: 'head', uncommitted: false });
+  assert.deepEqual(Object.keys(seenFile(seen, overview, { ...overview.changes[1], oldPath: 'ticked.md' }).files), ['committed.md', 'done.md']);
 });
 
 test('side by side puts both versions of a change next to each other', () => {
@@ -67,4 +69,13 @@ test('side by side puts both versions of a change next to each other', () => {
   const pairs = sideBySide(rows);
   assert.deepEqual(pairs.map(p => [p.left?.old ?? null, p.right?.new ?? null]), [[1, 1], [2, 2], [3, null], [4, 3], [null, 4]]);
   assert.deepEqual(pairs.flatMap(p => p.left ?? []).map(r => r.old), [1, 2, 3, 4]);
+});
+
+test('a rule that is moved away stays watched until the move is seen', () => {
+  const patterns = { watched: ['Rules/'], routine: ['_trash/'] };
+  const group = (path: string, oldPath: string | null, starred: string[] = []) => groupOf({ path, oldPath, status: oldPath ? 'renamed' : 'modified' }, { starred }, patterns);
+  assert.equal(group('_trash/Rules/a.md', 'Rules/a.md'), 'watched');
+  assert.equal(group('_trash/b.md', 'b.md', ['b.md']), 'watched');
+  assert.equal(group('_trash/b.md', 'b.md'), 'routine');
+  assert.equal(group('_trash/Rules/a.md', null), 'routine');
 });

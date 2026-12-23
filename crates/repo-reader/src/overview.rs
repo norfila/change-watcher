@@ -1,3 +1,4 @@
+use crate::repo::{Delta1, MISSING};
 use crate::{RepoReader, Result};
 use git2::{Oid, Sort};
 use serde::{Deserialize, Serialize};
@@ -13,6 +14,9 @@ pub struct FileMark {
     pub fingerprint: String,
     #[serde(default)]
     pub commit: Option<String>,
+    /// The file had uncommitted changes when it was ticked off.
+    #[serde(default)]
+    pub uncommitted: bool,
 }
 
 /// Where the comparison starts.
@@ -37,6 +41,8 @@ pub struct Change {
     /// The commit this file is compared with; `None` means it did not exist.
     pub base: Option<String>,
     pub fingerprint: String,
+    /// Ticked off, and since then set back to how it was at the start.
+    pub undone: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -50,6 +56,8 @@ pub struct Overview {
     pub commits: usize,
     pub uncommitted: usize,
     pub changes: Vec<Change>,
+    /// Files that are not listed because they are ticked off, but still uncommitted.
+    pub seen_open: Vec<String>,
 }
 
 impl RepoReader {
@@ -72,10 +80,17 @@ impl RepoReader {
         let open: HashSet<String> = self.changes_to_disk(head)?.into_iter().map(|d| d.path).collect();
         let mut later: HashMap<Oid, HashSet<Oid>> = HashMap::new();
         let mut changes = Vec::new();
-        for delta in self.changes_to_disk(base)? {
+        let mut seen_open = Vec::new();
+        let differing = self.changes_to_disk(base)?;
+        let undone = self.undone(marks, &differing)?;
+        let all = differing.into_iter().map(|delta| (delta, None)).chain(undone.into_iter().map(|(delta, mark)| (delta, Some(mark))));
+        for (mut delta, undone) in all {
             let fingerprint = self.fingerprint(&delta.path);
-            let mark = marks.get(&delta.path);
-            if mark.is_some_and(|m| m.fingerprint == fingerprint) {
+            let mark = undone.or_else(|| marks.get(&delta.path));
+            if undone.is_none() && mark.is_some_and(|m| m.fingerprint == fingerprint) {
+                if open.contains(&delta.path) {
+                    seen_open.push(delta.path);
+                }
                 continue;
             }
             let mut file_base = base;
@@ -85,6 +100,11 @@ impl RepoReader {
                     entry.insert(self.commit_ids(head, Some(marked))?.into_iter().collect());
                 }
                 file_base = Some(marked);
+                if undone.is_none() && delta.old_path.is_some() && self.has_file(marked, &delta.path)? {
+                    // The move was ticked off already; what is new came after it.
+                    delta.old_path = None;
+                    delta.status = "modified";
+                }
                 let newer = &later[&marked];
                 commits = touched.get(&delta.path).map_or(0, |ids| ids.iter().filter(|id| newer.contains(id)).count());
             }
@@ -96,6 +116,7 @@ impl RepoReader {
                 path: delta.path,
                 old_path: delta.old_path,
                 status: delta.status,
+                undone: undone.is_some(),
             });
         }
         Ok(Overview {
@@ -106,7 +127,42 @@ impl RepoReader {
             commits: self.commit_ids(head, base)?.len(),
             uncommitted: open.len(),
             changes,
+            seen_open,
         })
+    }
+
+    /// Files that were ticked off and changed again, but are back to how they were at the
+    /// start. A comparison with the start (`differing`) does not contain them.
+    fn undone<'m>(&self, marks: &'m HashMap<String, FileMark>, differing: &[Delta1]) -> Result<Vec<(Delta1, &'m FileMark)>> {
+        let mut listed: HashSet<String> = differing.iter().map(|d| d.path.clone()).collect();
+        let mut candidates: Vec<_> =
+            marks.iter().filter(|(path, mark)| !listed.contains(*path) && self.fingerprint(path) != mark.fingerprint).collect();
+        candidates.sort_by_key(|(path, _)| *path);
+        let mut since: HashMap<Option<Oid>, Vec<Delta1>> = HashMap::new();
+        let mut found = Vec::new();
+        for (path, mark) in candidates {
+            let marked = mark.commit.as_deref().and_then(|c| self.known(c));
+            if let std::collections::hash_map::Entry::Vacant(entry) = since.entry(marked) {
+                entry.insert(self.changes_to_disk(marked)?);
+            }
+            let delta = match since[&marked].iter().find(|d| d.path == *path || d.old_path.as_ref() == Some(path)) {
+                Some(d) => Delta1 { path: d.path.clone(), old_path: d.old_path.clone(), status: d.status },
+                // Equal to the commit of that time: uncommitted work was thrown away, or only the file's time is new.
+                None if mark.uncommitted => {
+                    let status = if self.fingerprint(path) == MISSING { "deleted" } else { "modified" };
+                    Delta1 { path: path.clone(), old_path: None, status }
+                }
+                None => continue,
+            };
+            if listed.insert(delta.path.clone()) {
+                found.push((delta, mark));
+            }
+        }
+        Ok(found)
+    }
+
+    fn has_file(&self, commit: Oid, path: &str) -> Result<bool> {
+        Ok(self.tree(Some(commit))?.is_some_and(|tree| tree.get_path(std::path::Path::new(path)).is_ok()))
     }
 
     pub(crate) fn known(&self, id: &str) -> Option<Oid> {

@@ -35,6 +35,8 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
   const recent = useLoad(() => backend.recent(project.id, Number(range)), `${refresh} ${range}`, range);
   const overview = days === null ? sinceLook ?? { data: null, error: null, busy: true } : chosen;
   const { data } = overview;
+  // Everything since the last look is marked, so that is what has to be on the screen.
+  const canMark = view === 'changes' && days === null;
   const lastDays = (count: number) => ({ value: String(count), label: t('start.days', { count }) });
   const wide = view === 'heat' && !selection;
   const shape = wide ? 'is-wide' : selection && expanded ? 'is-expanded' : preferences.layout === 'split' ? 'is-split' : '';
@@ -48,7 +50,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
       </div>
       <IconButton label={t('remove.action')} onClick={onRemove}><Trash2 size={16} /></IconButton>
       <IconButton label={t('refresh')} className={overview.busy ? 'is-busy' : ''} onClick={onRefresh}><RefreshCw size={16} /></IconButton>
-      <Button primary disabled={!data} onClick={() => data && onSeenAll(data)}><CheckCheck size={16} aria-hidden="true" />{t('markAll')}</Button>
+      <Button primary disabled={!data || !canMark} title={canMark ? undefined : t('markAllWhere')} onClick={() => data && onSeenAll(data)}><CheckCheck size={16} aria-hidden="true" />{t('markAll')}</Button>
     </header>
     <nav className="tabs" aria-label={t('tab.label')}>
       {VIEWS.map(name => <button key={name} type="button" aria-current={view === name || undefined} onClick={() => { setView(name); setSelection(null); }}>{t(`tab.${name}`)}</button>)}

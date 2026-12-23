@@ -77,6 +77,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
       </span>}
     </div>
     <div className="compare-body">
+      {origin.kind === 'start' && origin.undone && choice === 'start' && <Message tone="note">{t('undone.note')}{data?.kind === 'same' && ` ${t('undone.gone')}`}</Message>}
       {selection.oldPath && choice !== 'nothing' && <Message tone="note">{t('movedFrom', { path: selection.oldPath })}</Message>}
       {comparison.error || (!sides && history.error)
         ? <Message tone="error">{t(`error.${comparison.error ?? history.error}`)}</Message>

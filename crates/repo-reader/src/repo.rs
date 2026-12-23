@@ -7,6 +7,9 @@ use std::time::UNIX_EPOCH;
 /// Rename detection compares files with each other; past this many it is skipped.
 const RENAME_LIMIT: usize = 3000;
 
+/// The fingerprint of a file that is not there.
+pub(crate) const MISSING: &str = "missing";
+
 pub struct RepoReader {
     /// Private on purpose: git2 itself can write, so it never leaves this crate.
     pub(crate) repo: Repository,
@@ -97,13 +100,13 @@ impl RepoReader {
 
     /// Size and time of a file, to notice a later change without opening it.
     pub(crate) fn fingerprint(&self, path: &str) -> String {
-        let Ok(full) = self.inside(path) else { return "missing".into() };
+        let Ok(full) = self.inside(path) else { return MISSING.into() };
         match fs::symlink_metadata(full) {
             Ok(meta) => {
                 let time = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok());
                 format!("{}:{}", meta.len(), time.map_or(0, |t| t.as_nanos()))
             }
-            Err(_) => "missing".into(),
+            Err(_) => MISSING.into(),
         }
     }
 }

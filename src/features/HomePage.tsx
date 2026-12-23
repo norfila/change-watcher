@@ -5,7 +5,7 @@ import { FileName, StatusTag } from '../components/FileName.tsx';
 import { dateTime, number } from '../lib/format.ts';
 import type { Overview, Preferences, Project } from '../lib/types.ts';
 import type { Loaded } from '../lib/useLoad.ts';
-import { isWatched } from './ChangesView.tsx';
+import { isWatched } from '../lib/watched.ts';
 import type { Selection } from './selection.ts';
 
 const FILES_SHOWN = 6;
@@ -14,7 +14,7 @@ export function HomePage({ projects, overviews, preferences, onOpen, onRefresh }
   projects: Project[]; overviews: Record<string, Loaded<Overview>>; preferences: Preferences; onOpen: (id: string, selection?: Selection) => void; onRefresh: () => void;
 }) {
   const { t } = useTranslation();
-  const watched = (project: Project) => (overviews[project.id]?.data?.changes ?? []).filter(c => isWatched(c.path, project, preferences));
+  const watched = (project: Project) => (overviews[project.id]?.data?.changes ?? []).filter(c => isWatched(c, project, preferences));
   // What needs a look comes first.
   const weight = (project: Project) => { const data = overviews[project.id]?.data; return watched(project).length ? 2 : data?.changes.length ? 1 : 0; };
   const sorted = projects.toSorted((a, b) => weight(b) - weight(a));
@@ -34,8 +34,8 @@ export function HomePage({ projects, overviews, preferences, onOpen, onRefresh }
         {error ? <Message tone="error">{t(`error.${error}`)}</Message> : !data ? <Message>{t('loading')}</Message>
           : !files.length ? <Message>{t(data.changes.length ? 'home.quiet' : 'nothingNew')}</Message>
           : <ul>{files.slice(0, FILES_SHOWN).map(change => <li key={change.path} className="row"><button type="button" className="row-main"
-              onClick={() => onOpen(project.id, { path: change.path, oldPath: change.oldPath, origin: { kind: 'start', base: change.base } })}>
-              <FileName path={change.path} /><StatusTag status={change.status} />{change.commits > 1 && <span className="times">{t('times', { count: change.commits })}</span>}</button></li>)}
+              onClick={() => onOpen(project.id, { path: change.path, oldPath: change.oldPath, origin: { kind: 'start', base: change.base, undone: change.undone } })}>
+              <FileName path={change.path} /><StatusTag status={change.status} undone={change.undone} />{change.commits > 1 && <span className="times">{t('times', { count: change.commits })}</span>}</button></li>)}
             {files.length > FILES_SHOWN && <li><Button onClick={() => onOpen(project.id)}>{t('showMore', { count: files.length - FILES_SHOWN })}</Button></li>}</ul>}
       </section>;
     })}</div>

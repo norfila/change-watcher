@@ -1,6 +1,6 @@
 export type Layout = 'inline' | 'split';
 export interface Preferences { language: string; theme: string; layout: Layout; watched: string[]; routine: string[] }
-export interface FileMark { fingerprint: string; commit: string | null }
+export interface FileMark { fingerprint: string; commit: string | null; uncommitted: boolean }
 export interface Seen { at: number | null; commit: string | null; files: Record<string, FileMark> }
 export interface Project { id: string; name: string; path: string; starred: string[]; seen: Seen }
 export interface State { preferences: Preferences; projects: Project[] }
@@ -8,10 +8,14 @@ export type Status = 'added' | 'deleted' | 'modified' | 'renamed' | 'untracked' 
 export interface Change {
   path: string; oldPath: string | null; status: Status; uncommitted: boolean;
   commits: number; base: string | null; fingerprint: string;
+  /** Ticked off, and since then set back to how it was at the start. */
+  undone: boolean;
 }
 export interface Overview {
   branch: string | null; head: string | null; base: string | null; startLost: boolean;
   commits: number; uncommitted: number; changes: Change[];
+  /** Files that are not listed because they are ticked off, but still uncommitted. */
+  seenOpen: string[];
 }
 export interface FileTouch { path: string; oldPath: string | null; status: Status }
 export interface Commit {

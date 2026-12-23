@@ -1,0 +1,20 @@
+import { matchesAny } from './patterns.ts';
+import type { Change, Preferences, Project } from './types.ts';
+
+export type Group = 'watched' | 'deleted' | 'other' | 'routine';
+type Moved = Pick<Change, 'path' | 'oldPath'>;
+type Patterns = Pick<Preferences, 'watched' | 'routine'>;
+
+/** A star always counts; a pattern does not if the file is routine, such as a rule in a trash folder. */
+const isWatchedPath = (path: string, project: Pick<Project, 'starred'>, patterns: Patterns) =>
+  project.starred.includes(path) || (matchesAny(patterns.watched, path) && !matchesAny(patterns.routine, path));
+
+/** A file that was moved away from a watched place counts too, until the move has been seen. */
+export const isWatched = ({ path, oldPath }: Moved, project: Pick<Project, 'starred'>, patterns: Patterns) =>
+  isWatchedPath(path, project, patterns) || (oldPath !== null && isWatchedPath(oldPath, project, patterns));
+
+export function groupOf(change: Moved & Pick<Change, 'status'>, project: Pick<Project, 'starred'>, patterns: Patterns): Group {
+  if (isWatched(change, project, patterns)) return 'watched';
+  if (change.status === 'deleted') return 'deleted';
+  return matchesAny(patterns.routine, change.path) ? 'routine' : 'other';
+}

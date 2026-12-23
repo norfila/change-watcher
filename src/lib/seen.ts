@@ -1,14 +1,17 @@
 import type { Change, FileMark, Overview, Seen } from './types.ts';
 
-/** Everything as it is shown in `overview` counts as seen, uncommitted files included. */
+/** Everything in `overview` counts as seen, uncommitted files included. It has to be the one since the last look. */
 export function seenAll(seen: Seen, overview: Overview, now: number): Seen {
-  const listed = new Set(overview.changes.map(change => change.path));
   const files: Record<string, FileMark> = {};
-  // Files ticked off earlier are not listed any more, but still count.
-  for (const [path, mark] of Object.entries(seen.files)) if (!listed.has(path)) files[path] = { ...mark, commit: overview.head };
-  for (const { path, fingerprint, uncommitted } of overview.changes) if (uncommitted) files[path] = { fingerprint, commit: overview.head };
+  // The new starting point covers what is committed; only uncommitted files still need a mark of their own.
+  for (const path of overview.seenOpen) if (seen.files[path]) files[path] = { ...seen.files[path], commit: overview.head, uncommitted: true };
+  for (const { path, fingerprint, uncommitted } of overview.changes) if (uncommitted) files[path] = { fingerprint, commit: overview.head, uncommitted };
   return { at: now, commit: overview.head, files };
 }
 
-export const seenFile = (seen: Seen, overview: Overview, change: Change): Seen =>
-  ({ ...seen, files: { ...seen.files, [change.path]: { fingerprint: change.fingerprint, commit: overview.head } } });
+export function seenFile(seen: Seen, overview: Overview, { path, oldPath, fingerprint, uncommitted }: Change): Seen {
+  const files = { ...seen.files };
+  if (oldPath !== null) delete files[oldPath];
+  files[path] = { fingerprint, commit: overview.head, uncommitted };
+  return { ...seen, files };
+}

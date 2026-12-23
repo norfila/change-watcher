@@ -2,6 +2,6 @@
 export interface Selection {
   path: string;
   oldPath: string | null;
-  origin: { kind: 'start'; base: string | null } | { kind: 'commit'; id: string; subject: string } | { kind: 'previous' };
+  origin: { kind: 'start'; base: string | null; undone: boolean } | { kind: 'commit'; id: string; subject: string } | { kind: 'previous' };
 }
 export type Select = (selection: Selection) => void;
