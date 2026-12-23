@@ -73,6 +73,17 @@ pub struct Project {
     pub starred: Vec<String>,
     #[serde(default)]
     pub seen: Seen,
+    #[serde(default)]
+    pub pins: Vec<Pin>,
+}
+
+/// A sentence that has to stay in a file. The only text from a project that is saved here.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Pin {
+    pub path: String,
+    pub text: String,
+    pub at: i64,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -136,7 +147,7 @@ mod tests {
     use super::*;
 
     fn project(path: &Path) -> Project {
-        Project { id: "1".into(), name: "x".into(), path: path.into(), starred: vec![], seen: Seen::default() }
+        Project { id: "1".into(), name: "x".into(), path: path.into(), starred: vec![], seen: Seen::default(), pins: vec![] }
     }
 
     #[test]
@@ -159,6 +170,7 @@ mod tests {
         fs::write(temp.path().join("settings.json"), r#"{"preferences":{"language":"de","theme":"dark"},"projects":[{"id":"1","name":"a","path":"a","seen":{"at":5,"commit":null,"files":{"a.md":{"fingerprint":"f"}}}}]}"#).unwrap();
         let state = Store::open(temp.path().into()).state;
         assert_eq!((state.projects[0].seen.files.len(), state.projects[0].seen.unread.len()), (1, 0));
+        assert!(state.projects[0].pins.is_empty());
         let preferences = state.preferences;
         assert_eq!((preferences.language.as_str(), preferences.layout.as_str()), ("de", "inline"));
         assert_eq!(preferences.reports, ["HANDOVER.md", "DECISIONS.md"]);

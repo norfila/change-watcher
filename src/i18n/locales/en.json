@@ -22,7 +22,7 @@
     "open": "Keyboard shortcuts (?)", "title": "Keyboard shortcuts", "noMarkAll": "“Mark all as seen” has no key on purpose, so that it stays a deliberate step.",
     "move": { "keys": "↑ | ↓", "text": "Previous or next file" }, "seen": { "keys": "Enter", "text": "Mark as seen, go to the next file" },
     "step": { "keys": "F8 | Shift + F8", "text": "Next or previous change in the file" }, "scroll": { "keys": "Space | Shift + Space", "text": "Scroll the comparison" },
-    "star": { "keys": "S", "text": "Watch the file, or stop watching it" }, "filter": { "keys": "Ctrl + F", "text": "Filter files" },
+    "star": { "keys": "S", "text": "Watch the file, or stop watching it" }, "pin": { "keys": "P", "text": "Pin the marked sentence" }, "filter": { "keys": "Ctrl + F", "text": "Filter files" },
     "close": { "keys": "Esc", "text": "Close the comparison" }, "undo": { "keys": "Ctrl + Z", "text": "Undo, as long as the notice is shown" }, "help": { "keys": "?", "text": "Show this overview" }
   },
   "undone": { "tag": "undone", "note": "After you marked this file as seen, its changes were undone.", "gone": "They were not committed back then, so the app can't show them." },
@@ -38,6 +38,17 @@
     "gap_one": "{{count}} unchanged line", "gap_other": "{{count}} unchanged lines",
     "same": "No difference between these two versions.", "binary": "This is not a text file, so it can't be compared.", "tooLarge": "This file is too large to compare (over 1 MB).", "protected": "Files with keys or passwords are listed, but their contents are never shown.",
     "line": "Line"
+  },
+  "pins": {
+    "title": "Pinned sentences", "intro": "Pin a sentence that has to stay, such as “never push”. The app warns you when it is no longer in the file.",
+    "add": "Pin a sentence (P): mark it in the text first", "sentence": "Sentence", "hint": "Tip: mark a sentence in a comparison and press P.", "searching": "Searching …",
+    "foundIn": "Found in", "foundInOne": "Found in {{path}}", "notFound": "Not found in any watched file. The wording has to match the file as it is now.", "known": "This sentence is pinned already.", "tooLong": "A pinned sentence can have at most {{count}} characters.",
+    "pin": "Pin", "unpin": "Unpin", "pinned": "The sentence is pinned.", "unpinned": "The sentence is no longer pinned.", "move": "Check it there from now on", "moved": "The sentence is now checked in {{path}}.", "show": "Show what changed",
+    "list": "Pinned in {{name}}", "stored": "The app saves pinned sentences in its own settings. Only the wording is checked: it does not notice when another sentence weakens this one.",
+    "titleGone": "A pinned sentence is gone", "titleElsewhere": "A pinned sentence is now only in another file",
+    "here": "In {{path}}", "unknown": "{{path}} can't be read right now, so this could not be checked.", "gone": "No longer in {{path}}.", "fileGone": "{{path}} no longer exists.", "elsewhere": "No longer in {{path}}, but in {{where}}.",
+    "lostBy": "Removed on {{date}} by the commit “{{subject}}”.", "notCommitted": "The removal is not committed yet.", "neverCommitted": "There is no committed version with this sentence.",
+    "last": "With the sentence", "note": "Compared with the last version that has the pinned sentence “{{text}}”."
   },
   "news": {
     "title": "News", "readAt": "read at {{time}}", "projects_one": "{{count}} project", "projects_other": "{{count}} projects",
@@ -59,6 +70,6 @@
   "error": {
     "folderMissing": "The folder no longer exists or can't be reached.", "notARepository": "There is no Git history in this folder.", "bareRepository": "This Git folder has no working files.",
     "notOwner": "This folder belongs to another user of this computer.", "noProjectFound": "no Git project found inside", "alreadyAdded": "already in the list", "containsSettings": "contains this app's own settings, so the app would write into it",
-    "settingsNotSaved": "The settings could not be saved.", "outsideProject": "This is a link that leads out of the project, so it is not opened.", "unreadable": "The file can't be read.", "notFound": "This version no longer exists.", "git": "The Git history can't be read.", "unknown": "Something went wrong."
+    "pinTooLarge": "Too many or too long pinned sentences.", "settingsNotSaved": "The settings could not be saved.", "outsideProject": "This is a link that leads out of the project, so it is not opened.", "unreadable": "The file can't be read.", "notFound": "This version no longer exists.", "git": "The Git history can't be read.", "unknown": "Something went wrong."
   }
 }

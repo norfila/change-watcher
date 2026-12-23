@@ -2,7 +2,7 @@
 //! byte, time stamp or file name in it has changed.
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
-use repo_reader::{discover, FileMark, Kind, RepoReader, Rev, Start};
+use repo_reader::{discover, FileMark, Found, Kind, RepoReader, Rev, Start};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
@@ -94,6 +94,10 @@ fn reading_changes_nothing() {
         for rev in [Rev::Commit(version.commit.clone()), Rev::Before(version.commit.clone()), Rev::Nothing] {
             reader.compare((&rev, &version.path), (&Rev::Disk, "Rules/tests.md")).unwrap();
         }
+    }
+    for path in reader.files().unwrap() {
+        reader.find_sentence("tell me", &path);
+        reader.trace_sentence("tell me", &path).unwrap();
     }
     let open: Vec<bool> = ["new.md", "picture.bin", "Passwörter.kdbx", "notes.md", "gone.md", "Äpfel.md"]
         .iter()
@@ -302,6 +306,37 @@ fn versions_follow_a_rename_and_key_files_stay_closed() {
     let vault = reader.compare((&Rev::Nothing, "Passwörter.kdbx"), (&Rev::Disk, "Passwörter.kdbx")).unwrap();
     assert_eq!((vault.kind, vault.rows.len()), (Kind::Protected, 0));
     assert_eq!(reader.recent(30, 10).unwrap().commits[0].helpers, ["Claude"]);
+}
+
+#[test]
+fn a_lost_sentence_is_traced_to_its_commit() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    busy_repository(dir);
+    let reader = RepoReader::open(dir).unwrap();
+    let files = reader.files().unwrap();
+    for path in ["Rules/tests.md", "new.md", "staged.md", "notes.md", "Äpfel.md"] {
+        assert!(files.iter().any(|f| f == path), "{path} in {files:?}");
+    }
+    assert!(!files.iter().any(|f| f == "Rules/testing.md"));
+    assert_eq!(reader.find_sentence("tell me what you tested", "Rules/tests.md"), Found::Here);
+    assert_eq!(reader.find_sentence("Run all tests.", "Rules/tests.md"), Found::Missing);
+    assert_eq!(reader.find_sentence("bye", "gone.md"), Found::FileGone);
+    for path in ["Passwörter.kdbx", "picture.bin", "../x.md"] {
+        assert_eq!(reader.find_sentence("secret", path), Found::Unreadable, "{path}");
+    }
+
+    // Lost on disk only, then committed, then under the old name of the file.
+    let trace = reader.trace_sentence("Run all tests.", "Rules/tests.md").unwrap().unwrap();
+    assert_eq!((trace.last.subject.as_str(), trace.lost.is_none()), ("second", true));
+    commit(dir, "weaker");
+    fs::write(dir.join("Rules/tests.md"), "other\n").unwrap();
+    commit(dir, "later");
+    let trace = reader.trace_sentence("Run all tests.", "Rules/tests.md").unwrap().unwrap();
+    assert_eq!((trace.last.subject.as_str(), trace.lost.unwrap().subject.as_str()), ("second", "weaker"));
+    let trace = reader.trace_sentence("Run all tests.", "Rules/testing.md").unwrap().unwrap();
+    assert_eq!((trace.last.subject.as_str(), trace.lost.unwrap().subject.as_str()), ("first", "second"));
+    assert!(reader.trace_sentence("never written", "Rules/tests.md").unwrap().is_none());
 }
 
 #[test]

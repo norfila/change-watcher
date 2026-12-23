@@ -9,7 +9,12 @@ export interface Seen {
   opened: Record<string, string>;
   unread: Record<string, Unread>;
 }
-export interface Project { id: string; name: string; path: string; starred: string[]; seen: Seen }
+export interface Project { id: string; name: string; path: string; starred: string[]; seen: Seen; pins: Pin[] }
+/** A sentence that has to stay in a file. */
+export interface Pin { path: string; text: string; at: number }
+export type Found = 'here' | 'missing' | 'fileGone' | 'unreadable';
+/** The newest version with a lost sentence, and the commit that took it out, if there is one. */
+export interface Trace { last: Version; lost: Version | null }
 export interface State { preferences: Preferences; projects: Project[] }
 export type Status = 'added' | 'deleted' | 'modified' | 'renamed' | 'untracked' | 'conflict';
 export interface Change {

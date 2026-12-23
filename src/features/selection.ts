@@ -8,6 +8,8 @@ export interface Selection {
     /** `unreadSince`: it was marked as seen at that time without ever being opened. */
     | { kind: 'start'; base: string | null; undone: boolean; unreadSince: number | null }
     | { kind: 'commit'; id: string; subject: string }
+    /** From the last version that has a pinned sentence. */
+    | { kind: 'pin'; base: string; text: string }
     | { kind: 'previous' };
 }
 export type Select = (selection: Selection) => void;

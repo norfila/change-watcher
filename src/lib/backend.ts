@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
-import type { AddResult, Comparison, FileHistory, Overview, Preferences, Recent, Seen, Side, State } from './types.ts';
+import type { AddResult, Comparison, FileHistory, Found, Overview, Pin, Preferences, Recent, Seen, Side, State, Trace } from './types.ts';
 
 /** Everything the window can ask the Rust side for. */
 export const backend = {
@@ -11,6 +11,11 @@ export const backend = {
   removeProject: (id: string) => invoke<State>('remove_project', { id }),
   setSeen: (id: string, seen: Seen) => invoke<State>('set_seen', { id, seen }),
   setStarred: (id: string, starred: string[]) => invoke<State>('set_starred', { id, starred }),
+  setPins: (id: string, pins: Pin[]) => invoke<State>('set_pins', { id, pins }),
+  /** One answer for each path. */
+  findSentence: (id: string, text: string, paths: string[]) => invoke<Found[]>('find_sentence', { id, text, paths }),
+  traceSentence: (id: string, text: string, path: string) => invoke<Trace | null>('trace_sentence', { id, text, path }),
+  listFiles: (id: string) => invoke<string[]>('list_files', { id }),
   /** Either for a fixed number of days, or since the last look as given in `since`. */
   overview: (id: string, since: number | Seen) => invoke<Overview>('overview', typeof since === 'number' ? { id, days: since } : { id, seen: since }),
   workSince: (id: string, seen: Seen) => invoke<Recent>('work_since', { id, seen }),

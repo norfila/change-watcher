@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ChevronDown, ChevronUp, FileSearch, Maximize2, Minimize2, UnfoldVertical, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp, FileSearch, Maximize2, Minimize2, Pin, UnfoldVertical, X } from 'lucide-react';
 import { Button, IconButton, Message, Segmented } from '../components/Controls.tsx';
 import { FileName } from '../components/FileName.tsx';
 import { Select } from '../components/Select.tsx';
 import { backend } from '../lib/backend.ts';
 import { dateTime } from '../lib/format.ts';
 import { foldUnchanged, sideBySide } from '../lib/rows.ts';
-import { useShortcuts } from '../lib/shortcuts.ts';
+import { isTyping, useShortcuts } from '../lib/shortcuts.ts';
 import type { Comparison, FileHistory, Layout, Row, Segment, Side } from '../lib/types.ts';
 import { useLoad } from '../lib/useLoad.ts';
+import { markedText } from './Pins.tsx';
+import type { Draft } from './Pins.tsx';
 import type { Selection } from './selection.ts';
 import './compare.css';
 
@@ -23,6 +25,7 @@ function sidesFor(choice: string, { path, oldPath, origin }: Selection, history:
   const now: Side = { rev: { kind: 'disk' }, path };
   const nothing: Side = { rev: { kind: 'nothing' }, path };
   if (choice === 'start' && origin.kind === 'start') return [origin.base ? { rev: { kind: 'commit', id: origin.base }, path: oldPath ?? path } : nothing, now];
+  if (choice === 'pin' && origin.kind === 'pin') return [{ rev: { kind: 'commit', id: origin.base }, path: oldPath ?? path }, now];
   if (choice === 'commit' && origin.kind === 'commit') return [{ rev: { kind: 'before', id: origin.id }, path: oldPath ?? path }, { rev: { kind: 'commit', id: origin.id }, path }];
   if (choice === 'nothing') return [nothing, now];
   if (!history) return null;
@@ -35,6 +38,7 @@ interface Props {
   layout: Layout; onLayout: (layout: Layout) => void; expanded: boolean; onExpand: () => void; onClose: () => void;
   /** Set while it is still to be noted that this file was opened. */
   openKey: string | null; onOpened: () => void;
+  onPin: (draft: Draft) => void;
 }
 
 export function ComparePane({ selection, ...props }: Omit<Props, 'selection'> & { selection: Selection | null }) {
@@ -44,7 +48,7 @@ export function ComparePane({ selection, ...props }: Omit<Props, 'selection'> & 
   return <Compare key={key} selection={selection} {...props} />;
 }
 
-function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayout, expanded, onExpand, onClose, openKey, onOpened }: Props) {
+function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayout, expanded, onExpand, onClose, openKey, onOpened, onPin }: Props) {
   const { t } = useTranslation();
   const { path, origin } = selection;
   const [choice, setChoice] = useState<string>(origin.kind);
@@ -56,6 +60,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
   const options = useMemo(() => [
     ...(origin.kind === 'start' ? [{ value: 'start', label: t(origin.unreadSince !== null ? 'compare.unread' : sinceLastLook ? 'compare.seen' : 'compare.start') }] : []),
     ...(origin.kind === 'commit' ? [{ value: 'commit', label: t('compare.commit', { subject: origin.subject }) }] : []),
+    ...(origin.kind === 'pin' ? [{ value: 'pin', label: t('pins.last') }] : []),
     { value: 'previous', label: t('compare.previous') },
     ...(history.data?.versions ?? []).filter(v => !v.deleted).map(v => ({ value: v.commit, label: `${dateTime(v.time)} · ${v.subject}` })),
     { value: 'nothing', label: t('compare.nothing') },
@@ -68,8 +73,11 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
   const [step, setStep] = useState<Step | null>(null);
   useEffect(() => { clearStep(body.current); setStep(null); }, [data, layout]);
   const go = (by: 1 | -1) => { const next = stepTo(body.current, by); if (next) setStep(next); };
-  useShortcuts(event => {
-    if (event.key !== 'F8' || event.ctrlKey || event.altKey || event.metaKey) return;
+  const pin = () => onPin({ text: markedText(body.current), path });
+  useShortcuts((event, target) => {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key.toLowerCase() === 'p' && !isTyping(target)) { event.preventDefault(); pin(); }
+    if (event.key !== 'F8') return;
     event.preventDefault();
     go(event.shiftKey ? -1 : 1);
   });
@@ -90,6 +98,8 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
     <header>
       <FileName path={path} />
       <Segmented label={t('compare.layout')} value={layout} onChange={onLayout} options={[{ value: 'inline', label: t('compare.inline') }, { value: 'split', label: t('compare.split') }]} />
+      {/* Pressing the button must not take the mark off the text. */}
+      <IconButton label={t('pins.add')} onMouseDown={event => event.preventDefault()} onClick={pin}><Pin size={15} /></IconButton>
       <IconButton label={t(expanded ? 'compare.showList' : 'compare.expand')} onClick={onExpand}>{expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</IconButton>
       <IconButton label={t('close')} onClick={onClose}><X size={16} /></IconButton>
     </header>
@@ -111,6 +121,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
     <div className="compare-body" ref={body} tabIndex={0}>
       {origin.kind === 'start' && origin.undone && choice === 'start' && <Message tone="note">{t('undone.note')}{data?.kind === 'same' && ` ${t('undone.gone')}`}</Message>}
       {origin.kind === 'start' && origin.unreadSince !== null && choice === 'start' && <Message tone="note">{t('unread.note', { date: dateTime(origin.unreadSince) })}</Message>}
+      {origin.kind === 'pin' && choice === 'pin' && <Message tone="note">{t('pins.note', { text: origin.text })}</Message>}
       {selection.oldPath && choice !== 'nothing' && <Message tone="note">{t('movedFrom', { path: selection.oldPath })}</Message>}
       {comparison.error || (!sides && history.error)
         ? <Message tone="error">{t(`error.${comparison.error ?? history.error}`)}</Message>

@@ -6,7 +6,7 @@ type Moved = Pick<Change, 'path' | 'oldPath'>;
 type Patterns = Pick<Preferences, 'watched' | 'routine'>;
 
 /** A star always counts; a pattern does not if the file is routine, such as a rule in a trash folder. */
-const isWatchedPath = (path: string, project: Pick<Project, 'starred'>, patterns: Patterns) =>
+export const isWatchedPath = (path: string, project: Pick<Project, 'starred'>, patterns: Patterns) =>
   project.starred.includes(path) || (matchesAny(patterns.watched, path) && !matchesAny(patterns.routine, path));
 
 /** A file that was moved away from a watched place counts too, until the move has been seen. */

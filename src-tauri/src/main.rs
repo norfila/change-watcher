@@ -2,18 +2,21 @@
 
 mod store;
 
-use repo_reader::{discover, Comparison, Error, FileHistory, Overview, Recent, RepoReader, Result, Rev, Start};
+use repo_reader::{discover, Comparison, Error, FileHistory, Found, Overview, Recent, RepoReader, Result, Rev, Start, Trace};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use store::{Preferences, Project, Seen, State, Store};
+use store::{Pin, Preferences, Project, Seen, State, Store};
 use tauri::Manager;
 
 type App<'a> = tauri::State<'a, Mutex<Store>>;
 
 const COMMITS_LISTED: usize = 2000;
 const VERSIONS_LISTED: usize = 100;
+/// Pins are for sentences, not for copies of files.
+const PINS_KEPT: usize = 100;
+const PIN_LENGTH: usize = 500;
 
 fn project(app: &App, id: &str) -> Result<Project> {
     let store = app.lock().unwrap_or_else(|e| e.into_inner());
@@ -82,7 +85,7 @@ fn add_projects(app: App, paths: Vec<PathBuf>) -> Result<Added> {
                 continue;
             }
             let name = folder.file_name().unwrap_or(folder.as_os_str()).to_string_lossy().into_owned();
-            fresh.push(Project { id: String::new(), name, path: folder, starred: Vec::new(), seen: Seen::default() });
+            fresh.push(Project { id: String::new(), name, path: folder, starred: Vec::new(), seen: Seen::default(), pins: Vec::new() });
         }
     }
     let mut added = Vec::new();
@@ -117,6 +120,31 @@ fn set_seen(app: App, id: String, seen: Seen) -> Result<State> {
 #[tauri::command(async)]
 fn set_starred(app: App, id: String, starred: Vec<String>) -> Result<State> {
     change_project(&app, &id, |project| project.starred = starred)
+}
+
+#[tauri::command(async)]
+fn set_pins(app: App, id: String, pins: Vec<Pin>) -> Result<State> {
+    if pins.len() > PINS_KEPT || pins.iter().any(|pin| pin.text.chars().count() > PIN_LENGTH) {
+        return Err(Error::new("pinTooLarge", id));
+    }
+    change_project(&app, &id, |project| project.pins = pins)
+}
+
+/// Whether the sentence stands in each of these files.
+#[tauri::command(async)]
+fn find_sentence(app: App, id: String, text: String, paths: Vec<String>) -> Result<Vec<Found>> {
+    let reader = RepoReader::open(&project(&app, &id)?.path)?;
+    Ok(paths.iter().map(|path| reader.find_sentence(&text, path)).collect())
+}
+
+#[tauri::command(async)]
+fn trace_sentence(app: App, id: String, text: String, path: String) -> Result<Option<Trace>> {
+    RepoReader::open(&project(&app, &id)?.path)?.trace_sentence(&text, &path)
+}
+
+#[tauri::command(async)]
+fn list_files(app: App, id: String) -> Result<Vec<String>> {
+    RepoReader::open(&project(&app, &id)?.path)?.files()
 }
 
 /// Without `days`: since the last look, or the last 7 days if there was none. The window
@@ -186,7 +214,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, overview, work_since, recent, file_history, compare
+            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, set_pins, find_sentence, trace_sentence, list_files, overview, work_since, recent, file_history, compare
         ])
         .run(tauri::generate_context!())
         .expect("the app window could not be opened");

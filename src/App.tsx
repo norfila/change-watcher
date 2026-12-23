@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FolderPlus, Keyboard, Newspaper, Settings, X } from 'lucide-react';
+import { FolderPlus, Keyboard, Newspaper, PinOff, Settings, X } from 'lucide-react';
 import { Button, IconButton, Message } from './components/Controls.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { HomePage } from './features/HomePage.tsx';
 import type { Target } from './features/HomePage.tsx';
 import { KeysDialog } from './features/KeysDialog.tsx';
+import { PinsDialog } from './features/Pins.tsx';
+import type { Draft } from './features/Pins.tsx';
 import { ProjectPage } from './features/ProjectPage.tsx';
 import { SettingsDialog } from './features/SettingsDialog.tsx';
 import i18n, { resolveLanguage } from './i18n/index.ts';
@@ -13,9 +15,10 @@ import { backend, errorCode } from './lib/backend.ts';
 import { number, splitPath } from './lib/format.ts';
 import { forgetUnread, openedFile, receipt, seenAll, seenFile } from './lib/seen.ts';
 import { isTyping, useShortcuts } from './lib/shortcuts.ts';
-import type { Change, Project, Seen, State } from './lib/types.ts';
+import type { Change, Pin, Project, Seen, State } from './lib/types.ts';
 import { useNews } from './lib/useNews.ts';
 import { useOverviews } from './lib/useOverviews.ts';
+import { needsLook, samePin, usePins } from './lib/usePins.ts';
 import { isWatched } from './lib/watched.ts';
 
 interface Notice { text: string; error?: boolean; undo?: () => void }
@@ -34,6 +37,8 @@ export default function App() {
   const [dialog, setDialog] = useState<'settings' | 'remove' | 'keys' | null>(null);
   const projects = state?.projects ?? none;
   const overviews = useOverviews(projects, refresh);
+  const pins = usePins(projects, refresh, state?.preferences);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const project = projects.find(p => p.id === open.id);
   const news = useNews(!project, projects, overviews, state?.preferences.reports ?? noPatterns);
   const readAt = useMemo(() => Date.now() / 1000, [refresh]);
@@ -103,6 +108,21 @@ export default function App() {
     save(() => backend.setSeen(id, seen));
   }
 
+  /** Works like `setSeen`: shown at once, saved afterwards. */
+  function setPins(id: string, change: (pins: Pin[]) => Pin[], text?: string) {
+    const { current } = latest;
+    const before = current?.projects.find(p => p.id === id)?.pins;
+    if (!current || !before) return;
+    const pins = change(before);
+    setState({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, pins } : p) });
+    if (text !== undefined) setNotice({ text, undo: () => { setNotice(null); setPins(id, () => before); } });
+    save(() => backend.setPins(id, pins));
+  }
+  const pinActions = {
+    onUnpin: ({ id }: Project, pin: Pin) => setPins(id, pins => pins.filter(p => !samePin(p, pin)), t('pins.unpinned')),
+    onMove: ({ id }: Project, pin: Pin, path: string) => setPins(id, pins => [...pins.filter(p => !samePin(p, pin) && !samePin(p, { ...pin, path })), { ...pin, path }], t('pins.moved', { path })),
+  };
+
   useShortcuts((event, target) => {
     if (isTyping(target)) return;
     if (event.key === '?') { event.preventDefault(); setDialog('keys'); }
@@ -118,7 +138,7 @@ export default function App() {
         {projects.map(p => {
           const overview = overviews[p.id];
           return <button key={p.id} type="button" className="nav" title={p.path} aria-current={p.id === open.id || undefined} onClick={() => setOpen({ id: p.id, first: {} })}>
-            <span>{p.name}</span>{overview?.error ? <span className="badge is-error">!</span> : !!overview?.data?.changes.length && <span className="badge">{number(overview.data.changes.length)}</span>}
+            <span>{p.name}</span>{pins[p.id]?.some(needsLook) && <PinOff size={14} className="nav-alert" aria-label={t('pins.titleGone')} />}{overview?.error ? <span className="badge is-error">!</span> : !!overview?.data?.changes.length && <span className="badge">{number(overview.data.changes.length)}</span>}
           </button>;
         })}
       </nav>
@@ -127,7 +147,7 @@ export default function App() {
         <IconButton label={t('keys.open')} onClick={() => setDialog('keys')}><Keyboard size={16} /></IconButton></div>
     </aside>
     {project
-      ? <ProjectPage key={project.id} project={project} preferences={state.preferences} sinceLook={overviews[project.id]} refresh={refresh} first={open.first} onRefresh={reload}
+      ? <ProjectPage key={project.id} project={project} preferences={state.preferences} sinceLook={overviews[project.id]} refresh={refresh} first={open.first} pins={pins[project.id]} pinActions={pinActions} onPin={setDraft} onRefresh={reload}
           onRemove={() => setDialog('remove')}
           onLayout={layout => save(() => backend.savePreferences({ ...state.preferences, layout }))}
           onStar={path => save(() => backend.setStarred(project.id, project.starred.includes(path) ? project.starred.filter(p => p !== path) : [...project.starred, path]))}
@@ -141,11 +161,13 @@ export default function App() {
           onOpened={(path, change) => setSeen(project.id, seen => openedFile(seen, path, change))}
           onForget={path => setSeen(project.id, seen => forgetUnread(seen, path), t('unread.forgotten', { name: path === undefined ? t('unread.all') : splitPath(path).name }))} />
       : projects.length
-        ? <HomePage {...{ projects, overviews, news, readAt }} preferences={state.preferences} onRefresh={reload} onOpen={(id, first = {}) => setOpen({ id, first })} />
+        ? <HomePage {...{ projects, overviews, news, readAt, pins, pinActions }} preferences={state.preferences} onRefresh={reload} onOpen={(id, first = {}) => setOpen({ id, first })} />
         : <main className="center"><section className="welcome"><h1>{t('welcome.title')}</h1><p>{t('welcome.text')}</p><Button primary onClick={() => void add()}><FolderPlus size={16} aria-hidden="true" />{t('addProject')}</Button></section></main>}
     <div className="notice-area" aria-live="polite">{notice && <div className={`notice ${notice.error ? 'is-error' : ''}`}>
       <span>{notice.text}</span>{notice.undo && <Button onClick={notice.undo}>{t('undo')}</Button>}<IconButton label={t('close')} onClick={() => setNotice(null)}><X size={14} /></IconButton></div>}</div>
     {dialog === 'settings' && <SettingsDialog preferences={state.preferences} onClose={() => setDialog(null)} onSave={preferences => { setDialog(null); save(() => backend.savePreferences(preferences)); }} />}
+    {draft && project && <PinsDialog {...{ project, draft }} preferences={state.preferences} checks={pins[project.id]} onClose={() => setDraft(null)} onUnpin={pinActions.onUnpin}
+      onPin={pin => setPins(project.id, pins => [...pins, pin], t('pins.pinned'))} />}
     {dialog === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
     {dialog === 'remove' && project && <Dialog title={t('remove.title', { name: project.name })} onClose={() => setDialog(null)}>
       <header><h2>{t('remove.title', { name: project.name })}</h2></header><p>{t('remove.text')}</p>

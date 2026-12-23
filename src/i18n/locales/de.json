@@ -22,7 +22,7 @@
     "open": "Tastenkürzel (?)", "title": "Tastenkürzel", "noMarkAll": "„Alles als gesehen markieren“ hat absichtlich keine Taste, damit es ein bewusster Schritt bleibt.",
     "move": { "keys": "↑ | ↓", "text": "Vorherige oder nächste Datei" }, "seen": { "keys": "Enter", "text": "Als gesehen markieren, weiter zur nächsten Datei" },
     "step": { "keys": "F8 | Umschalt + F8", "text": "Nächste oder vorherige Änderung in der Datei" }, "scroll": { "keys": "Leertaste | Umschalt + Leertaste", "text": "Im Vergleich blättern" },
-    "star": { "keys": "S", "text": "Datei beobachten oder nicht mehr beobachten" }, "filter": { "keys": "Strg + F", "text": "Dateien filtern" },
+    "star": { "keys": "S", "text": "Datei beobachten oder nicht mehr beobachten" }, "pin": { "keys": "P", "text": "Markierten Satz anheften" }, "filter": { "keys": "Strg + F", "text": "Dateien filtern" },
     "close": { "keys": "Esc", "text": "Vergleich schließen" }, "undo": { "keys": "Strg + Z", "text": "Rückgängig, solange der Hinweis zu sehen ist" }, "help": { "keys": "?", "text": "Diese Übersicht zeigen" }
   },
   "undone": { "tag": "rückgängig", "note": "Nachdem du diese Datei als gesehen markiert hast, wurden ihre Änderungen rückgängig gemacht.", "gone": "Sie waren damals nicht committet, daher kann die App sie nicht zeigen." },
@@ -38,6 +38,17 @@
     "gap_one": "{{count}} unveränderte Zeile", "gap_other": "{{count}} unveränderte Zeilen",
     "same": "Kein Unterschied zwischen diesen beiden Versionen.", "binary": "Das ist keine Textdatei und lässt sich nicht vergleichen.", "tooLarge": "Diese Datei ist zu groß für einen Vergleich (über 1 MB).", "protected": "Dateien mit Schlüsseln oder Passwörtern werden aufgelistet, ihr Inhalt wird aber nie angezeigt.",
     "line": "Zeile"
+  },
+  "pins": {
+    "title": "Angeheftete Sätze", "intro": "Hefte einen Satz an, der stehen bleiben muss, zum Beispiel „never push“. Die App warnt dich, sobald er nicht mehr in der Datei steht.",
+    "add": "Satz anheften (P): vorher im Text markieren", "sentence": "Satz", "hint": "Tipp: Markiere einen Satz im Vergleich und drücke P.", "searching": "Suche …",
+    "foundIn": "Gefunden in", "foundInOne": "Gefunden in {{path}}", "notFound": "In keiner beobachteten Datei gefunden. Der Wortlaut muss zur Datei passen, wie sie jetzt ist.", "known": "Dieser Satz ist schon angeheftet.", "tooLong": "Ein angehefteter Satz darf höchstens {{count}} Zeichen haben.",
+    "pin": "Anheften", "unpin": "Nicht mehr anheften", "pinned": "Der Satz ist angeheftet.", "unpinned": "Der Satz ist nicht mehr angeheftet.", "move": "Ab jetzt dort prüfen", "moved": "Der Satz wird jetzt in {{path}} geprüft.", "show": "Änderung zeigen",
+    "list": "Angeheftet in {{name}}", "stored": "Angeheftete Sätze speichert die App in ihren eigenen Einstellungen. Geprüft wird nur der Wortlaut: Sie merkt nicht, wenn ein anderer Satz diesen abschwächt.",
+    "titleGone": "Ein angehefteter Satz fehlt", "titleElsewhere": "Ein angehefteter Satz steht nur noch in einer anderen Datei",
+    "here": "Steht in {{path}}", "unknown": "{{path}} lässt sich gerade nicht lesen, daher konnte das nicht geprüft werden.", "gone": "Er steht nicht mehr in {{path}}.", "fileGone": "{{path}} gibt es nicht mehr.", "elsewhere": "Er steht nicht mehr in {{path}}, aber in {{where}}.",
+    "lostBy": "Entfernt am {{date}} durch den Commit „{{subject}}“.", "notCommitted": "Das ist noch nicht committet.", "neverCommitted": "Es gibt keine committete Version mit diesem Satz.",
+    "last": "Mit dem Satz", "note": "Verglichen wird mit der letzten Version, in der der angeheftete Satz „{{text}}“ steht."
   },
   "news": {
     "title": "Neuigkeiten", "readAt": "gelesen um {{time}}", "projects_one": "{{count}} Projekt", "projects_other": "{{count}} Projekten",
@@ -59,6 +70,6 @@
   "error": {
     "folderMissing": "Den Ordner gibt es nicht mehr, oder er ist nicht erreichbar.", "notARepository": "In diesem Ordner gibt es keinen Git-Verlauf.", "bareRepository": "Dieser Git-Ordner enthält keine Arbeitsdateien.",
     "notOwner": "Dieser Ordner gehört einem anderen Benutzer dieses Computers.", "noProjectFound": "kein Git-Projekt darin gefunden", "alreadyAdded": "schon in der Liste", "containsSettings": "enthält die Einstellungen dieser App, sie würde also hineinschreiben",
-    "settingsNotSaved": "Die Einstellungen konnten nicht gespeichert werden.", "outsideProject": "Das ist ein Link, der aus dem Projekt hinausführt. Er wird nicht geöffnet.", "unreadable": "Die Datei lässt sich nicht lesen.", "notFound": "Diese Version gibt es nicht mehr.", "git": "Der Git-Verlauf lässt sich nicht lesen.", "unknown": "Etwas ist schiefgegangen."
+    "pinTooLarge": "Zu viele oder zu lange angeheftete Sätze.", "settingsNotSaved": "Die Einstellungen konnten nicht gespeichert werden.", "outsideProject": "Das ist ein Link, der aus dem Projekt hinausführt. Er wird nicht geöffnet.", "unreadable": "Die Datei lässt sich nicht lesen.", "notFound": "Diese Version gibt es nicht mehr.", "git": "Der Git-Verlauf lässt sich nicht lesen.", "unknown": "Etwas ist schiefgegangen."
   }
 }

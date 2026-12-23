@@ -64,7 +64,7 @@ pub struct Comparison {
     pub rows: Vec<Row>,
 }
 
-enum Content {
+pub(crate) enum Content {
     Missing,
     Bytes(Vec<u8>),
     TooLarge,
@@ -89,8 +89,12 @@ impl RepoReader {
         Ok(compare_text(&texts[0], &texts[1]))
     }
 
-    fn content(&self, rev: &Rev, path: &str) -> Result<Content> {
+    /// The only place that reads a file's content. Files with keys stay closed for every caller.
+    pub(crate) fn content(&self, rev: &Rev, path: &str) -> Result<Content> {
         let full = self.inside(path)?;
+        if is_protected(path) {
+            return Err(Error::new("protected", path));
+        }
         let id = match rev {
             Rev::Nothing => return Ok(Content::Missing),
             Rev::Disk => {
@@ -139,7 +143,7 @@ fn is_protected(path: &str) -> bool {
     secret_env || name.rsplit_once('.').is_some_and(|(_, ext)| PROTECTED.contains(&ext))
 }
 
-fn decode(bytes: &[u8]) -> Option<String> {
+pub(crate) fn decode(bytes: &[u8]) -> Option<String> {
     let wide = |pair: fn([u8; 2]) -> u16| {
         let units: Vec<u16> = bytes[2..].as_chunks().0.iter().map(|c| pair(*c)).collect();
         String::from_utf16_lossy(&units)

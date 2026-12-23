@@ -15,9 +15,11 @@ mod error;
 mod history;
 mod overview;
 mod repo;
+mod sentence;
 
 pub use compare::{Comparison, Kind, Rev, Row, Segment, SegmentKind};
 pub use error::{Error, Result};
 pub use history::{Commit, FileHistory, FileTouch, Recent, Version};
 pub use overview::{Change, FileMark, Overview, Start};
 pub use repo::{discover, RepoReader};
+pub use sentence::{Found, Trace};

@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCheck, GitBranch, RefreshCw, Trash2 } from 'lucide-react';
+import { CheckCheck, GitBranch, Pin, RefreshCw, Trash2 } from 'lucide-react';
 import { Button, IconButton, Message } from '../components/Controls.tsx';
 import { Select } from '../components/Select.tsx';
 import { backend } from '../lib/backend.ts';
 import { dateTime, number } from '../lib/format.ts';
 import type { Change, Layout, Overview, Preferences, Project } from '../lib/types.ts';
+import { needsLook } from '../lib/usePins.ts';
+import type { PinCheck } from '../lib/usePins.ts';
 import { isOpened } from '../lib/seen.ts';
 import { openNeighbour, useListKeys } from '../lib/shortcuts.ts';
 import { useLoad, type Loaded } from '../lib/useLoad.ts';
@@ -13,6 +15,8 @@ import { ChangesView } from './ChangesView.tsx';
 import { ComparePane } from './ComparePane.tsx';
 import type { Target } from './HomePage.tsx';
 import { HeatView } from './HeatView.tsx';
+import { PinAlerts } from './Pins.tsx';
+import type { Draft, PinActions } from './Pins.tsx';
 import { RecentView } from './RecentView.tsx';
 import type { Selection } from './selection.ts';
 
@@ -20,12 +24,13 @@ const VIEWS = ['changes', 'recent', 'heat'] as const;
 
 interface Props {
   project: Project; preferences: Preferences; sinceLook: Loaded<Overview> | undefined; refresh: number; first: Target;
+  pins: PinCheck[] | undefined; pinActions: PinActions; onPin: (draft: Draft) => void;
   onRefresh: () => void; onStar: (path: string) => void; onRemove: () => void; onLayout: (layout: Layout) => void;
   onOpened: (path: string, change: Change | undefined) => void; onForget: (path?: string) => void;
   onSeenAll: (overview: Overview) => void; onSeenFile: (overview: Overview, change: Change) => void;
 }
 
-export function ProjectPage({ project, preferences, sinceLook, refresh, first, onRefresh, onStar, onRemove, onLayout, onOpened, onForget, onSeenAll, onSeenFile }: Props) {
+export function ProjectPage({ project, preferences, sinceLook, refresh, first, pins, pinActions, onPin, onRefresh, onStar, onRemove, onLayout, onOpened, onForget, onSeenAll, onSeenFile }: Props) {
   const { t } = useTranslation();
   const [view, setView] = useState<(typeof VIEWS)[number]>('changes');
   const [start, setStart] = useState('seen');
@@ -65,6 +70,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
         <p className="facts"><span title={project.path}>{project.path}</span>
           {data && <span><GitBranch size={13} aria-hidden="true" />{data.branch ?? t('summary.noBranch')}</span>}</p>
       </div>
+      <IconButton label={t('pins.title')} onClick={() => onPin({ text: '', path: null })}><Pin size={16} /></IconButton>
       <IconButton label={t('remove.action')} onClick={onRemove}><Trash2 size={16} /></IconButton>
       <IconButton label={t('refresh')} className={overview.busy ? 'is-busy' : ''} onClick={onRefresh}><RefreshCw size={16} /></IconButton>
       <Button primary disabled={!data || !canMark} title={canMark ? undefined : t('markAllWhere')} onClick={() => { if (data) onSeenAll(data); close(); }}><CheckCheck size={16} aria-hidden="true" />{t('markAll')}</Button>
@@ -77,6 +83,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
             { value: 'seen', label: project.seen.at ? t('start.seen', { date: dateTime(project.seen.at) }) : t('start.never') }, lastDays(1), lastDays(7), lastDays(30)]} /></>
         : <Select label={t('recent.range')} value={range} onChange={setRange} options={[7, 14, 30].map(lastDays)} />}</span>
     </nav>
+    {pins?.some(needsLook) && <div className="pin-alerts"><PinAlerts {...{ project, ...pinActions }} checks={pins} onOpen={lost => { setView('changes'); setSelection(lost); }} /></div>}
     <div className={`columns ${shape}`}>
       <div className="list" ref={list} tabIndex={-1}>
         {view === 'changes'
@@ -92,7 +99,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
           : <HeatView recent={recent.data} days={Number(range)} preferences={preferences} selection={selection} onSelect={setSelection} />}
       </div>
       {!wide && <ComparePane projectId={project.id} selection={selection} sinceLastLook={start === 'seen' && project.seen.at !== null} refresh={refresh}
-        layout={preferences.layout} onLayout={onLayout} expanded={expanded} onExpand={() => setExpanded(!expanded)} onClose={close} openKey={openKey} onOpened={() => selection && onOpened(selection.path, opened)} />}
+        layout={preferences.layout} onLayout={onLayout} expanded={expanded} onExpand={() => setExpanded(!expanded)} onClose={close} openKey={openKey} onPin={onPin} onOpened={() => selection && onOpened(selection.path, opened)} />}
     </div>
   </main>;
 }

@@ -10,7 +10,10 @@ import { isTyping, useShortcuts } from '../lib/shortcuts.ts';
 import type { Change, Overview, Preferences, Project } from '../lib/types.ts';
 import type { Loaded } from '../lib/useLoad.ts';
 import type { ProjectNews, Report } from '../lib/useNews.ts';
+import type { PinCheck } from '../lib/usePins.ts';
 import { isWatched } from '../lib/watched.ts';
+import { PinAlerts } from './Pins.tsx';
+import type { PinActions } from './Pins.tsx';
 import { selectChange } from './selection.ts';
 import type { Selection } from './selection.ts';
 import './news.css';
@@ -28,6 +31,7 @@ interface Props {
   projects: Project[]; overviews: Record<string, Loaded<Overview>>; news: Record<string, Loaded<ProjectNews>>; preferences: Preferences;
   /** When the projects were read last, in seconds. */
   readAt: number;
+  pins: Record<string, PinCheck[]>; pinActions: PinActions;
   onOpen: Open; onRefresh: () => void;
 }
 /** The first `limit` items; one more is not worth a button. */
@@ -36,7 +40,7 @@ const first = <T,>(list: T[], limit: number, all = false) => all || list.length 
 interface Item { project: Project; story: Story; reports: Report[]; watched: string[] }
 interface Uncommitted { project: Project; changes: Change[]; reports: Report[] }
 
-export function HomePage({ projects, overviews, news, preferences, readAt, onOpen, onRefresh }: Props) {
+export function HomePage({ projects, overviews, news, preferences, readAt, pins, pinActions, onOpen, onRefresh }: Props) {
   const { t } = useTranslation();
   const page = useRef<HTMLElement>(null);
   const [limit, setLimit] = useState(STORIES_AT_ONCE);
@@ -87,6 +91,7 @@ export function HomePage({ projects, overviews, news, preferences, readAt, onOpe
     </header>
     <div className="news">
       <div className="feed">
+        {projects.map(project => <PinAlerts key={project.id} {...{ project, ...pinActions }} checks={pins[project.id]} named onOpen={selection => onOpen(project.id, { selection })} />)}
         {broken.map(({ project, error }) => <Message key={project.id} tone="error"><strong>{project.name}:</strong> {t(`error.${error}`)}</Message>)}
         {busy > 0 && <Message>{t('news.loading', { count: busy })}</Message>}
         {!busy && !items.length && !open.length && !broken.length && <Message>{t('news.nothing')}</Message>}
