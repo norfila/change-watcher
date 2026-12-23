@@ -6,7 +6,7 @@ export function useShortcuts(handle: (event: KeyboardEvent, target: HTMLElement)
   latest.current = handle;
   useEffect(() => {
     const listen = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || document.querySelector('[role=dialog]')) return;
+      if (event.defaultPrevented || event.isComposing || document.querySelector('[role=dialog], [role=menu]')) return;
       latest.current(event, event.target instanceof HTMLElement ? event.target : document.body);
     };
     window.addEventListener('keydown', listen);

@@ -1,12 +1,17 @@
 # The app must not be able to change a project. These calls are banned in the
 # whole workspace; `npm run lint:readonly` fails when one is used. The list can
 # miss a call, so the proof is crates/repo-reader/tests/read_only.rs. The single
-# exception is src-tauri/src/store.rs, which saves the app's own settings.
+# exception is src-tauri/src/store.rs, which saves the app's own settings. Other
+# programs are only started in src-tauri/src/open.rs, when the user opens a file.
 disallowed-types = [
   { path = "std::fs::OpenOptions", reason = "can write" },
   { path = "std::process::Command", reason = "starts another program" },
 ]
 disallowed-methods = [
+  { path = "tauri_plugin_opener::open_path", reason = "starts another program", allow-invalid = true },
+  { path = "tauri_plugin_opener::open_url", reason = "starts another program", allow-invalid = true },
+  { path = "tauri_plugin_opener::reveal_item_in_dir", reason = "starts another program", allow-invalid = true },
+  { path = "tauri_plugin_opener::reveal_items_in_dir", reason = "starts another program", allow-invalid = true },
   { path = "std::fs::write", reason = "writes" },
   { path = "std::fs::copy", reason = "writes" },
   { path = "std::fs::rename", reason = "writes" },

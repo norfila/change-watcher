@@ -80,7 +80,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
 
   const pane = preferences.layout === 'split' ? 'split' : 'list';
 
-  return <main className="page">
+  return <main className="page" data-project={project.id}>
     <header className="page-head">
       <div className="page-title">
         <h1>{project.name}</h1>

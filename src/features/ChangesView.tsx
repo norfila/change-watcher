@@ -97,7 +97,7 @@ export function ChangesView(props: Props) {
       : !matches.length && !skipped.length && <Message>{t('noMatch')}</Message>}
     {byFolder && <ul className="tree">{treeShown.map((row, index) => row.kind === 'file'
       ? <ChangeRow key={row.file.path} change={row.file} depth={row.depth} tabStop={row.file.path === tabStop} {...props} />
-      : <li key={`${row.path}/`}><button type="button" className="folder-row" style={indent(row.depth)} data-depth={row.depth} aria-expanded={row.open} title={row.path} tabIndex={!tabStop && index === 0 ? 0 : -1} onClick={() => setOpen([row.path], !row.open)}>
+      : <li key={`${row.path}/`}><button type="button" className="folder-row" data-path={row.path} style={indent(row.depth)} data-depth={row.depth} aria-expanded={row.open} title={row.path} tabIndex={!tabStop && index === 0 ? 0 : -1} onClick={() => setOpen([row.path], !row.open)}>
         <ChevronRight size={14} aria-hidden="true" /><span className="name">{row.label}</span><span className="count" title={t('news.files', { count: row.files })}>{row.files}</span></button></li>)}</ul>}
     {tree.length > treeShown.length && <Button onClick={() => setLimits({ ...limits, other: limitOf('other') + ROWS_AT_ONCE })}>{t('showMore', { count: Math.min(ROWS_AT_ONCE, tree.length - treeShown.length) })}</Button>}
     {!byFolder && names.map(name => section(name, groups[name].length,

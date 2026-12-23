@@ -51,4 +51,6 @@ export interface Comparison {
 export interface LineCount { added: number; removed: number }
 /** A file and what it is compared with; `null` means it did not exist. */
 export interface Since { path: string; oldPath: string | null; base: string | null }
+/** How a file may be opened: with its own program, only as text because it could run, or not at all. */
+export type Opening = 'document' | 'text' | 'other' | 'folder' | 'gone';
 export interface AddResult { state: State; added: string[]; skipped: { path: string; code: string }[] }

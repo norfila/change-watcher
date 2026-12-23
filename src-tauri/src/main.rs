@@ -1,8 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod open;
 mod store;
 
-use repo_reader::{Comparison, discover, Error, FileHistory, FileMark, Found, LineCount, Overview, Recent, RepoReader, Result, Rev, Since, Start, Trace};
+use repo_reader::{Comparison, discover, Error, FileHistory, FileMark, Found, LineCount, Opening, Overview, Recent, RepoReader, Result, Rev, Since, Start, Trace};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -213,6 +214,25 @@ fn line_counts(app: App, id: String, files: Vec<Since>) -> Result<HashMap<String
     Ok(RepoReader::open(&project(&app, &id)?.path)?.line_counts(&files))
 }
 
+/// How a file or folder may be opened, for the menu.
+#[tauri::command(async)]
+fn opening(app: App, id: String, path: String) -> Result<Opening> {
+    Ok(RepoReader::open(&project(&app, &id)?.path)?.opening(&path)?.1)
+}
+
+/// Decides again how to open it, so that it does not matter what the window asks for.
+#[tauri::command(async)]
+fn open_file(app: App, id: String, path: String) -> Result<()> {
+    let (path, opening) = RepoReader::open(&project(&app, &id)?.path)?.opening(&path)?;
+    open::open(&path, opening)
+}
+
+#[tauri::command(async)]
+fn show_in_folder(app: App, id: String, path: String) -> Result<()> {
+    let (path, _) = RepoReader::open(&project(&app, &id)?.path)?.opening(&path)?;
+    open::show(&path)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -232,7 +252,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, set_pins, find_sentence, trace_sentence, list_files, overview, removed_lines, work_since, recent, file_history, compare, line_counts
+            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, set_pins, find_sentence, trace_sentence, list_files, overview, removed_lines, work_since, recent, file_history, compare, line_counts, opening, open_file, show_in_folder
         ])
         .run(tauri::generate_context!())
         .expect("the app window could not be opened");

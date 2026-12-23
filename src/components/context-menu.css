@@ -1,0 +1,6 @@
+.context-menu { position: fixed; z-index: 900; min-width: 210px; max-width: 320px; padding: 5px; border: 1px solid var(--border-strong); border-radius: 10px; outline: 0; background: var(--panel); box-shadow: var(--shadow); }
+.context-menu-title { padding: 4px 10px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); font-size: 12px; }
+.context-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; border-radius: 6px; outline: 0; }
+.context-menu button:focus { background: var(--selection); }
+.context-menu svg { color: var(--secondary); }
+.context-menu-note { padding: 4px 10px 6px; color: var(--secondary); font-size: 13px; }

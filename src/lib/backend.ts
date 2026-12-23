@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
-import type { AddResult, Comparison, FileHistory, Found, LineCount, Overview, Pin, Preferences, Recent, Seen, Side, Since, State, Trace } from './types.ts';
+import type { AddResult, Comparison, FileHistory, Found, LineCount, Opening, Overview, Pin, Preferences, Recent, Seen, Side, Since, State, Trace } from './types.ts';
 
 /** Everything the window can ask the Rust side for. */
 export const backend = {
@@ -25,6 +25,9 @@ export const backend = {
   fileHistory: (id: string, path: string) => invoke<FileHistory>('file_history', { id, path }),
   /** The numbers `compare` has, for many files at once. Files without a text to compare are missing. */
   lineCounts: (id: string, files: Since[]) => invoke<Record<string, LineCount>>('line_counts', { id, files }),
+  opening: (id: string, path: string) => invoke<Opening>('opening', { id, path }),
+  openFile: (id: string, path: string) => invoke<void>('open_file', { id, path }),
+  showInFolder: (id: string, path: string) => invoke<void>('show_in_folder', { id, path }),
   compare: (id: string, old: Side, next: Side) => invoke<Comparison>('compare', { id, old, new: next }),
 };
 

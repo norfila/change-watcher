@@ -13,6 +13,7 @@
 mod compare;
 mod error;
 mod history;
+mod opening;
 mod overview;
 mod removed;
 mod repo;
@@ -21,6 +22,7 @@ mod sentence;
 pub use compare::{Comparison, Kind, LineCount, Rev, Row, Segment, SegmentKind, Since};
 pub use error::{Error, Result};
 pub use history::{Commit, FileHistory, FileTouch, Recent, Version};
+pub use opening::Opening;
 pub use overview::{Change, FileMark, Overview, Start};
 pub use repo::{discover, RepoReader};
 pub use sentence::{Found, Trace};

@@ -7,7 +7,7 @@ export function FileName({ path, within }: { path: string; within?: string }) {
   const { folder, name } = splitPath(path);
   const full = folder.slice(0, -1);
   const shown = full === within ? '' : within && full.startsWith(`${within}/`) ? full.slice(within.length + 1) : full;
-  return <span className="file-name" title={path}><span className="name">{name}</span>{shown && <span className="folder"><bdi>{shown}</bdi></span>}</span>;
+  return <span className="file-name" title={path} data-path={path}><span className="name">{name}</span>{shown && <span className="folder"><bdi>{shown}</bdi></span>}</span>;
 }
 
 export function StatusTag({ status, undone = false }: { status: Status; undone?: boolean }) {

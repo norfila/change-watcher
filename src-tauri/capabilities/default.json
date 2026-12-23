@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The window may open the folder picker. It has no access to files or programs.",
+  "description": "The window may open the folder picker. It has no access to files or programs; src-tauri/src/open.rs decides what a click on a file may open.",
   "windows": ["main"],
   "permissions": ["dialog:allow-open"]
 }

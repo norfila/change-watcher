@@ -5,6 +5,7 @@ import { Button, IconButton, Message } from './components/Controls.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { Splitter, paneStyle } from './components/Splitter.tsx';
 import type { Pane } from './components/Splitter.tsx';
+import { useFileMenu } from './features/FileMenu.tsx';
 import { HomePage } from './features/HomePage.tsx';
 import type { Target } from './features/HomePage.tsx';
 import { KeysDialog } from './features/KeysDialog.tsx';
@@ -139,8 +140,10 @@ export default function App() {
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z' && notice?.undo) { event.preventDefault(); notice.undo(); }
   });
 
+  const fileMenu = useFileMenu(error => setNotice({ text: t(`error.${errorCode(error)}`), error: true }));
+
   if (!state) return <div className="center">{notice ? <Message tone="error">{notice.text}</Message> : <Message>{t('loading')}</Message>}</div>;
-  return <div className="app" style={paneStyle(state.preferences.panes, 'sidebar')}>
+  return <div className="app" style={paneStyle(state.preferences.panes, 'sidebar')} onContextMenu={fileMenu.onContextMenu}>
     <aside className="sidebar">
       <nav aria-label={t('projects')}>
         <button type="button" className="nav" aria-current={!project || undefined} onClick={() => setOpen({ id: null, first: {} })}><Newspaper size={16} aria-hidden="true" /><span>{t('news.title')}</span></button>
@@ -177,6 +180,7 @@ export default function App() {
         : <main className="center"><section className="welcome"><h1>{t('welcome.title')}</h1><p>{t('welcome.text')}</p><Button primary onClick={() => void add()}><FolderPlus size={16} aria-hidden="true" />{t('addProject')}</Button></section></main>}
     <div className="notice-area" aria-live="polite">{notice && <div className={`notice ${notice.error ? 'is-error' : ''}`}>
       <span>{notice.text}</span>{notice.undo && <Button onClick={notice.undo}>{t('undo')}</Button>}<IconButton label={t('close')} onClick={() => setNotice(null)}><X size={14} /></IconButton></div>}</div>
+    {fileMenu.menu}
     {dialog === 'settings' && <SettingsDialog preferences={state.preferences} onClose={() => setDialog(null)} onSave={preferences => { setDialog(null); save(() => backend.savePreferences(preferences)); }} />}
     {draft && project && <PinsDialog {...{ project, draft }} preferences={state.preferences} checks={pins[project.id]} onClose={() => setDraft(null)} onUnpin={pinActions.onUnpin}
       onPin={pin => setPins(project.id, pins => [...pins, pin], t('pins.pinned'))} />}

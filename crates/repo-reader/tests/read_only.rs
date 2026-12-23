@@ -2,7 +2,7 @@
 //! byte, time stamp or file name in it has changed.
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
-use repo_reader::{discover, FileMark, Found, Kind, RepoReader, Rev, Since, Start};
+use repo_reader::{discover, FileMark, Found, Kind, Opening, RepoReader, Rev, Since, Start};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
@@ -82,6 +82,9 @@ fn reading_changes_nothing() {
     let first = recent.commits.last().unwrap().id.clone();
     for start in [Start::Days(7), Start::Commit(first.clone()), Start::Commit("0".repeat(40))] {
         reader.overview(&start, &HashMap::new()).unwrap();
+        for change in reader.overview(&start, &HashMap::new()).unwrap().changes {
+            reader.opening(&change.path).unwrap();
+        }
         reader.removed_lines(&start, &HashMap::new()).unwrap();
         let changes = reader.overview(&start, &HashMap::new()).unwrap().changes;
         let since: Vec<_> = changes.into_iter().map(|c| Since { path: c.path, old_path: c.old_path, base: c.base }).collect();
@@ -364,6 +367,32 @@ fn line_counts_fit_the_comparison() {
     let of = |path: &str| (counts[path].added, counts[path].removed);
     assert_eq!((of("moved.md"), of("gone.md"), of("new.md")), ((2, 1), (0, 2), (3, 0)));
     assert_eq!(counts.len(), 3, "keys, binary files and paths outside have no numbers");
+}
+
+#[test]
+fn scripts_are_only_opened_as_text() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    git(dir, &["init", "-q", "-b", "main"]);
+    fs::create_dir(dir.join("docs")).unwrap();
+    for name in ["docs/a.md", "run.bat", "tool.py", "page.html", "LICENSE", "k.pem", ".env"] {
+        fs::write(dir.join(name), "text\n").unwrap();
+    }
+    fs::write(dir.join("app.exe"), b"MZ\0\0").unwrap();
+    let reader = RepoReader::open(dir).unwrap();
+    let of = |path: &str| reader.opening(path).map(|(_, opening)| opening);
+    assert_eq!(of("docs/a.md").unwrap(), Opening::Document);
+    assert_eq!(of("docs").unwrap(), Opening::Folder);
+    assert_eq!(of("deleted.md").unwrap(), Opening::Gone);
+    for name in ["run.bat", "tool.py", "page.html", "LICENSE"] {
+        assert_eq!(of(name).unwrap(), Opening::Text, "{name}");
+    }
+    for name in ["app.exe", "k.pem", ".env"] {
+        assert_eq!(of(name).unwrap(), Opening::Other, "{name}");
+    }
+    for path in ["../a.md", "", "C:/Windows/win.ini", "/etc/hosts"] {
+        assert_eq!(of(path).unwrap_err().code, "outsideProject", "{path}");
+    }
 }
 
 #[test]

@@ -122,7 +122,7 @@ function StoryCard({ project, story, reports, watched, onOpen }: Item & { onOpen
   const from = time(story.from), to = time(story.to);
   const shown = first(story.commits, SUBJECTS_SHOWN, all);
   const files = first(watched, FILES_SHOWN, allFiles);
-  return <article className="story">
+  return <article className="story" data-project={project.id}>
     <button type="button" className="story-head" data-stop onClick={() => onOpen(project.id, { filter: story.area ?? '' })}>
       <span className="story-title">{project.name}{story.area !== null && <span className="story-area">{story.area || t('recent.topFolder')}</span>}</span>
       <span className="story-time">{from === to ? to : `${from} – ${to}`}</span>
@@ -144,7 +144,7 @@ function StoryCard({ project, story, reports, watched, onOpen }: Item & { onOpen
 
 function OpenWork({ project, changes, reports, onOpen }: Uncommitted & { onOpen: Open }) {
   const { t } = useTranslation();
-  return <article className="story is-open">
+  return <article className="story is-open" data-project={project.id}>
     <button type="button" className="story-head" data-stop onClick={() => onOpen(project.id)}>
       <span className="story-title">{project.name}</span><span className="facts"><span>{t('news.files', { count: changes.length })}</span></span>
       <span className="story-files">{listOf(changes.map(change => shortPath(change.path)))}</span>
@@ -162,7 +162,7 @@ function ReportText({ project, report: { change, entries }, onOpen }: { project:
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
   const shown = first(entries, ENTRIES_SHOWN, all);
-  const name = <button type="button" className="report-head" title={change.path} onClick={() => onOpen(project.id, { selection: selectChange(change, project.seen) })}><FileText size={13} aria-hidden="true" />{t(entries.length ? 'news.report' : 'news.reportChanged', { name: splitPath(change.path).name })}</button>;
+  const name = <button type="button" className="report-head" title={change.path} data-path={change.path} onClick={() => onOpen(project.id, { selection: selectChange(change, project.seen) })}><FileText size={13} aria-hidden="true" />{t(entries.length ? 'news.report' : 'news.reportChanged', { name: splitPath(change.path).name })}</button>;
   return <Part label={name}>
     {shown.map((entry, index) => <EntryText key={`${index} ${entry.heading}`} entry={entry} />)}
     {entries.length > shown.length && <button type="button" className="link" onClick={() => setAll(true)}>{t('showMore', { count: entries.length - shown.length })}</button>}
@@ -192,7 +192,7 @@ function WatchedFiles({ projects, overviews, preferences, onOpen }: Pick<Props, 
   return <aside className="watched" aria-label={t('group.watched')}>
     <h2>{t('group.watched')}</h2>
     {!shown.length && <Message>{t('news.nothingWatched')}</Message>}
-    {shown.map(({ project, files, skipped }) => <section key={project.id}>
+    {shown.map(({ project, files, skipped }) => <section key={project.id} data-project={project.id}>
       <h3>{project.name}</h3>
       <p className="facts"><span>{project.seen.at ? t('start.seen', { date: dateTime(project.seen.at) }) : t('start.never')}</span>{skipped > 0 && <span>{t('summary.unread', { count: skipped })}</span>}</p>
       <ul>{first(files, FILES_SHOWN).map(change => <li key={change.path} className="row"><button type="button" className="row-main" data-stop onClick={() => onOpen(project.id, { selection: selectChange(change, project.seen) })}>
