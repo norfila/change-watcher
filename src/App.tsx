@@ -1,24 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FolderPlus, Keyboard, LayoutGrid, Settings, X } from 'lucide-react';
+import { FolderPlus, Keyboard, Newspaper, Settings, X } from 'lucide-react';
 import { Button, IconButton, Message } from './components/Controls.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { HomePage } from './features/HomePage.tsx';
+import type { Target } from './features/HomePage.tsx';
 import { KeysDialog } from './features/KeysDialog.tsx';
 import { ProjectPage } from './features/ProjectPage.tsx';
 import { SettingsDialog } from './features/SettingsDialog.tsx';
-import type { Selection } from './features/selection.ts';
 import i18n, { resolveLanguage } from './i18n/index.ts';
 import { backend, errorCode } from './lib/backend.ts';
 import { number, splitPath } from './lib/format.ts';
 import { forgetUnread, openedFile, receipt, seenAll, seenFile } from './lib/seen.ts';
 import { isTyping, useShortcuts } from './lib/shortcuts.ts';
 import type { Change, Project, Seen, State } from './lib/types.ts';
+import { useNews } from './lib/useNews.ts';
 import { useOverviews } from './lib/useOverviews.ts';
 import { isWatched } from './lib/watched.ts';
 
 interface Notice { text: string; error?: boolean; undo?: () => void }
 const none: Project[] = [];
+const noPatterns: string[] = [];
 
 export default function App() {
   const { t } = useTranslation();
@@ -26,13 +28,15 @@ export default function App() {
   // What is on the screen may be a moment older than the last key press.
   const latest = useRef<State | null>(null);
   const setState = useCallback((next: State) => { latest.current = next; show(next); }, []);
-  const [open, setOpen] = useState<{ id: string | null; first: Selection | null }>({ id: null, first: null });
+  const [open, setOpen] = useState<{ id: string | null; first: Target }>({ id: null, first: {} });
   const [refresh, setRefresh] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [dialog, setDialog] = useState<'settings' | 'remove' | 'keys' | null>(null);
   const projects = state?.projects ?? none;
   const overviews = useOverviews(projects, refresh);
   const project = projects.find(p => p.id === open.id);
+  const news = useNews(!project, projects, overviews, state?.preferences.reports ?? noPatterns);
+  const readAt = useMemo(() => Date.now() / 1000, [refresh]);
   const reload = useCallback(() => setRefresh(n => n + 1), []);
 
   /** Runs changes of the app's own settings one after the other and shows what went wrong, if anything. */
@@ -79,7 +83,7 @@ export default function App() {
       if (!paths.length) return;
       const { state: next, added, skipped } = await backend.addProjects(paths);
       setState(next);
-      if (added.length === 1) setOpen({ id: added[0], first: null });
+      if (added.length === 1) setOpen({ id: added[0], first: {} });
       const list = skipped.map(({ path, code }) => `${path} (${t(`error.${code}`)})`).join('; ');
       setNotice({ text: [added.length && t('added', { count: added.length }), list && t('skipped', { list })].filter(Boolean).join(' '), error: !added.length });
     } catch (error) {
@@ -109,11 +113,11 @@ export default function App() {
   return <div className="app">
     <aside className="sidebar">
       <nav aria-label={t('projects')}>
-        <button type="button" className="nav" aria-current={!project || undefined} onClick={() => setOpen({ id: null, first: null })}><LayoutGrid size={16} aria-hidden="true" /><span>{t('allProjects')}</span></button>
+        <button type="button" className="nav" aria-current={!project || undefined} onClick={() => setOpen({ id: null, first: {} })}><Newspaper size={16} aria-hidden="true" /><span>{t('news.title')}</span></button>
         <h2>{t('projects')}</h2>
         {projects.map(p => {
           const overview = overviews[p.id];
-          return <button key={p.id} type="button" className="nav" title={p.path} aria-current={p.id === open.id || undefined} onClick={() => setOpen({ id: p.id, first: null })}>
+          return <button key={p.id} type="button" className="nav" title={p.path} aria-current={p.id === open.id || undefined} onClick={() => setOpen({ id: p.id, first: {} })}>
             <span>{p.name}</span>{overview?.error ? <span className="badge is-error">!</span> : !!overview?.data?.changes.length && <span className="badge">{number(overview.data.changes.length)}</span>}
           </button>;
         })}
@@ -137,7 +141,7 @@ export default function App() {
           onOpened={(path, change) => setSeen(project.id, seen => openedFile(seen, path, change))}
           onForget={path => setSeen(project.id, seen => forgetUnread(seen, path), t('unread.forgotten', { name: path === undefined ? t('unread.all') : splitPath(path).name }))} />
       : projects.length
-        ? <HomePage projects={projects} overviews={overviews} preferences={state.preferences} onRefresh={reload} onOpen={(id, first = undefined) => setOpen({ id, first: first ?? null })} />
+        ? <HomePage {...{ projects, overviews, news, readAt }} preferences={state.preferences} onRefresh={reload} onOpen={(id, first = {}) => setOpen({ id, first })} />
         : <main className="center"><section className="welcome"><h1>{t('welcome.title')}</h1><p>{t('welcome.text')}</p><Button primary onClick={() => void add()}><FolderPlus size={16} aria-hidden="true" />{t('addProject')}</Button></section></main>}
     <div className="notice-area" aria-live="polite">{notice && <div className={`notice ${notice.error ? 'is-error' : ''}`}>
       <span>{notice.text}</span>{notice.undo && <Button onClick={notice.undo}>{t('undo')}</Button>}<IconButton label={t('close')} onClick={() => setNotice(null)}><X size={14} /></IconButton></div>}</div>
@@ -145,7 +149,7 @@ export default function App() {
     {dialog === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
     {dialog === 'remove' && project && <Dialog title={t('remove.title', { name: project.name })} onClose={() => setDialog(null)}>
       <header><h2>{t('remove.title', { name: project.name })}</h2></header><p>{t('remove.text')}</p>
-      <footer><Button data-autofocus onClick={() => setDialog(null)}>{t('cancel')}</Button><Button primary onClick={() => { setDialog(null); setOpen({ id: null, first: null }); save(() => backend.removeProject(project.id)); }}>{t('remove.confirm')}</Button></footer>
+      <footer><Button data-autofocus onClick={() => setDialog(null)}>{t('cancel')}</Button><Button primary onClick={() => { setDialog(null); setOpen({ id: null, first: {} }); save(() => backend.removeProject(project.id)); }}>{t('remove.confirm')}</Button></footer>
     </Dialog>}
   </div>;
 }

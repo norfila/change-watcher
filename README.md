@@ -2,6 +2,7 @@
 
 A desktop app that shows what changed in your projects since you last looked. It is made for people who let AI agents work in several projects at once and lose track of what they commit.
 
+- **News:** the start page tells what was done in all projects since your last look, with commit titles and the new text of handovers and decision logs. These are the agents' own words, not a summary by the app.
 - **Since your last look:** many commits to one file become one comparison. "Mark all as seen" sets a new starting point and says how many of the files you had opened. Watched files you never opened stay listed, compared with the version from before.
 - **Watched files:** rules, skills and other files you star are always at the top.
 - **Compare:** with your last look, the previous version or any older one, word by word, in one text or side by side.

@@ -1,4 +1,4 @@
-use crate::overview::now;
+use crate::overview::{now, Start};
 use crate::repo::Delta1;
 use crate::{RepoReader, Result};
 use git2::{Oid, Sort};
@@ -85,6 +85,18 @@ impl RepoReader {
             commits.push(self.describe(&commit)?);
         }
         Ok(Recent { commits, cut: false })
+    }
+
+    /// Commits since `start` on the current line of work, newest first. The same
+    /// commits that an overview with this start counts.
+    pub fn work_since(&self, start: &Start, limit: usize) -> Result<Recent> {
+        let head = self.head()?;
+        let (base, _) = self.base(head, start)?;
+        let mut ids = self.commit_ids(head, base)?;
+        let cut = ids.len() > limit;
+        ids.truncate(limit);
+        let commits = ids.into_iter().map(|id| self.describe(&self.repo.find_commit(id)?)).collect::<Result<_>>()?;
+        Ok(Recent { commits, cut })
     }
 
     fn describe(&self, commit: &git2::Commit) -> Result<Commit> {

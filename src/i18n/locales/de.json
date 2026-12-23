@@ -1,7 +1,7 @@
 {
   "app": "Change Visualizer",
   "close": "Schließen", "cancel": "Abbrechen", "undo": "Rückgängig", "refresh": "Aktualisieren", "showMore": "{{count}} weitere anzeigen",
-  "loading": "Wird geladen …", "allProjects": "Alle Projekte", "projects": "Projekte", "addProject": "Ordner hinzufügen", "settings": "Einstellungen",
+  "loading": "Wird geladen …", "projects": "Projekte", "addProject": "Ordner hinzufügen", "settings": "Einstellungen",
   "pickFolder": "Ein Projekt wählen oder einen Ordner, der Projekte enthält",
   "welcome": { "title": "Sehen, was sich in deinen Projekten geändert hat", "text": "Füge einen Projektordner hinzu oder einen Ordner mit mehreren Projekten. Jedes Projekt mit Git-Verlauf wird gefunden. Die App liest nur; sie ändert dort nie etwas." },
   "added_one": "{{count}} Projekt hinzugefügt.", "added_other": "{{count}} Projekte hinzugefügt.",
@@ -39,12 +39,21 @@
     "same": "Kein Unterschied zwischen diesen beiden Versionen.", "binary": "Das ist keine Textdatei und lässt sich nicht vergleichen.", "tooLarge": "Diese Datei ist zu groß für einen Vergleich (über 1 MB).", "protected": "Dateien mit Schlüsseln oder Passwörtern werden aufgelistet, ihr Inhalt wird aber nie angezeigt.",
     "line": "Zeile"
   },
-  "home": { "open": "Öffnen", "quiet": "Nichts Beobachtetes hat sich geändert." },
+  "news": {
+    "title": "Neuigkeiten", "readAt": "gelesen um {{time}}", "projects_one": "{{count}} Projekt", "projects_other": "{{count}} Projekten",
+    "commits_one": "{{formatted}} Commit in {{projects}} seit deinem letzten Blick", "commits_other": "{{formatted}} Commits in {{projects}} seit deinem letzten Blick",
+    "files_one": "{{count}} Datei", "files_other": "{{count}} Dateien", "uncommitted": "Noch nicht committet", "watched": "Beobachtet: {{names}}",
+    "report": "Neu in {{name}}", "reportChanged": "{{name}} wurde geändert", "noHeading": "Ohne Überschrift",
+    "loading_one": "Lese {{count}} Projekt …", "loading_other": "Lese {{count}} Projekte …", "nothing": "Nichts Neues seit deinem letzten Blick.", "quiet": "Nichts Neues in:",
+    "cut": "Von einem Projekt werden nur die neuesten 2.000 Commits gezeigt.", "source": "Überschriften und Berichte stammen von den Agenten selbst. Was sie nicht aufgeschrieben haben, steht hier nicht.",
+    "nothingWatched": "Keine beobachtete Datei hat sich geändert.", "unwatched": "Geändert, aber ohne beobachtete Datei: {{list}}"
+  },
   "remove": { "action": "Aus der Liste entfernen", "title": "{{name}} aus der Liste entfernen?", "text": "Die App vergisst, was du dort gesehen hast. Der Ordner selbst bleibt unberührt.", "confirm": "Entfernen" },
   "prefs": {
     "language": "Sprache", "theme": "Darstellung", "system": "Wie das System", "light": "Hell", "dark": "Dunkel",
     "watched": "Beobachtete Dateien", "watchedHint": "Änderungen an diesen Dateien stehen in jedem Projekt immer oben. Ein Muster pro Zeile: Rules/ ist ein Ordner, AGENTS.md ein Dateiname, * beliebiger Text.",
     "routine": "Routine-Notizen", "routineHint": "Dateien, die sich ständig ändern oder keinen Blick brauchen. Sie sind eingeklappt und lassen sich in der Heatmap ausblenden.",
+    "reports": "Berichte", "reportsHint": "Dateien, in denen Agenten festhalten, was sie getan haben. Neuer Text darin steht in den Neuigkeiten.",
     "projects": "Projekte", "readOnly": "Diese App liest deine Projekte nur. Ihre eigenen Einstellungen speichert sie in ihrem eigenen Ordner.", "save": "Speichern"
   },
   "error": {

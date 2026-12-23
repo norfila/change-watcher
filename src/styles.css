@@ -134,12 +134,6 @@ button.row-main:hover { background: var(--surface); }
 .commit-subject { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
 .commit ul { margin-left: -8px; }
 
-.cards { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-content: start; align-items: start; gap: 12px; padding: 6px 20px 72px; }
-.card { padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); min-width: 0; }
-.card > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-.card .message { padding: 10px 0 0; }
-.card ul { margin: 8px -8px 0; }
-
 .fields { display: grid; gap: 16px; }
 .field { display: grid; gap: 4px; }
 .field > span { font-weight: 600; }

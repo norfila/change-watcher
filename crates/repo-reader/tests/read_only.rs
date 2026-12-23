@@ -82,6 +82,7 @@ fn reading_changes_nothing() {
     let first = recent.commits.last().unwrap().id.clone();
     for start in [Start::Days(7), Start::Commit(first.clone()), Start::Commit("0".repeat(40))] {
         reader.overview(&start, &HashMap::new()).unwrap();
+        assert!(!reader.work_since(&start, 100).unwrap().commits.is_empty());
         // Outdated marks make it look for changes that were undone.
         for commit in [None, Some(first.clone()), Some(recent.commits[0].id.clone())] {
             let mark = FileMark { fingerprint: "old".into(), commit, uncommitted: true };
@@ -138,6 +139,11 @@ fn overview_lists_everything_since_the_last_look() {
     assert!(!list.contains_key("notes.md"), "only its time differs");
     assert_eq!(list.len(), 6);
     assert_eq!((overview.commits, overview.uncommitted, overview.branch.as_deref()), (1, 5, Some("main")));
+
+    let work = reader.work_since(&Start::Commit(first.clone()), 100).unwrap();
+    assert_eq!((work.commits.len(), work.cut), (overview.commits, false), "the news and the overview agree");
+    assert!(work.commits.iter().all(|c| c.id != first));
+    assert!(reader.work_since(&Start::Nothing, 1).unwrap().cut);
 
     // Ticked off: gone from the list until the file changes again.
     let new = overview.changes.iter().find(|c| c.path == "new.md").unwrap();

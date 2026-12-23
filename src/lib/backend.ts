@@ -13,6 +13,7 @@ export const backend = {
   setStarred: (id: string, starred: string[]) => invoke<State>('set_starred', { id, starred }),
   /** Either for a fixed number of days, or since the last look as given in `since`. */
   overview: (id: string, since: number | Seen) => invoke<Overview>('overview', typeof since === 'number' ? { id, days: since } : { id, seen: since }),
+  workSince: (id: string, seen: Seen) => invoke<Recent>('work_since', { id, seen }),
   recent: (id: string, days: number) => invoke<Recent>('recent', { id, days }),
   fileHistory: (id: string, path: string) => invoke<FileHistory>('file_history', { id, path }),
   compare: (id: string, old: Side, next: Side) => invoke<Comparison>('compare', { id, old, new: next }),

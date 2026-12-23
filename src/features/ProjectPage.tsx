@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCheck, GitBranch, RefreshCw, Trash2 } from 'lucide-react';
 import { Button, IconButton, Message } from '../components/Controls.tsx';
@@ -11,6 +11,7 @@ import { openNeighbour, useListKeys } from '../lib/shortcuts.ts';
 import { useLoad, type Loaded } from '../lib/useLoad.ts';
 import { ChangesView } from './ChangesView.tsx';
 import { ComparePane } from './ComparePane.tsx';
+import type { Target } from './HomePage.tsx';
 import { HeatView } from './HeatView.tsx';
 import { RecentView } from './RecentView.tsx';
 import type { Selection } from './selection.ts';
@@ -18,7 +19,7 @@ import type { Selection } from './selection.ts';
 const VIEWS = ['changes', 'recent', 'heat'] as const;
 
 interface Props {
-  project: Project; preferences: Preferences; sinceLook: Loaded<Overview> | undefined; refresh: number; first: Selection | null;
+  project: Project; preferences: Preferences; sinceLook: Loaded<Overview> | undefined; refresh: number; first: Target;
   onRefresh: () => void; onStar: (path: string) => void; onRemove: () => void; onLayout: (layout: Layout) => void;
   onOpened: (path: string, change: Change | undefined) => void; onForget: (path?: string) => void;
   onSeenAll: (overview: Overview) => void; onSeenFile: (overview: Overview, change: Change) => void;
@@ -29,11 +30,10 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
   const [view, setView] = useState<(typeof VIEWS)[number]>('changes');
   const [start, setStart] = useState('seen');
   const [range, setRange] = useState('14');
-  const [selection, setSelection] = useState<Selection | null>(first);
+  const [selection, setSelection] = useState<Selection | null>(first.selection ?? null);
   const [expanded, setExpanded] = useState(false);
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState(first.filter ?? '');
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (first) { setSelection(first); setView('changes'); setStart('seen'); } }, [first]);
 
   const days = start === 'seen' ? null : Number(start);
   const chosen = useLoad<Overview | null>(async () => days === null ? null : backend.overview(project.id, days), `${refresh} ${start}`, start);

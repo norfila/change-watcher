@@ -4,6 +4,7 @@ import { matches } from './patterns.ts';
 import { areaOf, groupIntoBlocks, heatMap } from './history.ts';
 import { foldUnchanged, sideBySide } from './rows.ts';
 import { forgetUnread, openedFile, receipt, seenAll, seenFile, settled } from './seen.ts';
+import { newEntries, plain, storiesOf } from './news.ts';
 import { groupOf } from './watched.ts';
 import type { Change, Commit, Overview, Row, Seen } from './types.ts';
 
@@ -113,4 +114,37 @@ test('a ticked file is gone before the project has been read again', () => {
   assert.equal(seenAll(seen, now, 5, isRule).files['open.md'].fingerprint, open.fingerprint, 'ticked uncommitted work is not forgotten');
   assert.deepEqual(settled(overview, 1, seenAll(seen, now, 5, isRule)).changes, []);
   assert.equal(settled(overview, 1, fresh), overview);
+});
+
+test('news: one story a day, by area on a busy day, and gone when all of it was ticked off', () => {
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime() / 1000;
+  const calm = [commit('3', at(22, 20), 'src/a.ts'), commit('2', at(22, 8), 'docs/x.md'), commit('1', at(21, 9), 'src/a.ts')];
+  const list = storiesOf('p', calm, fresh, overviewOf(changed('src/a.ts'), changed('docs/x.md')));
+  assert.deepEqual(list.map(s => [s.area, s.commits.map(c => c.id), s.files.length]), [[null, ['3', '2'], 2], [null, ['1'], 1]]);
+
+  const busy = Array.from({ length: 14 }, (_, n) => commit(`${n}`, at(22, 1) + n * 60, n < 4 ? 'Projects/A/x.md' : 'Projects/B/y.md'));
+  assert.deepEqual(storiesOf('p', busy, fresh, overviewOf()).map(s => [s.area, s.commits.length]), [['Projects/B', 10], ['Projects/A', 4]]);
+
+  const ticked: Seen = { ...fresh, files: { 'docs/x.md': { fingerprint: 'f', commit: 'head', uncommitted: false } } };
+  assert.deepEqual(storiesOf('p', calm, ticked, overviewOf(changed('src/a.ts'))).flatMap(s => s.commits.map(c => c.id)), ['3', '1']);
+  assert.equal(storiesOf('p', calm, ticked, overviewOf(changed('src/a.ts'), changed('docs/x.md'))).flatMap(s => s.commits).length, 3, 'changed again after it was ticked');
+});
+
+test('news: new text of a report by heading', () => {
+  let n = 0;
+  const line = (kind: 'same' | 'added', text: string): Row => { n += 1; return { old: kind === 'same' ? n : null, new: n, segments: [{ kind, text }] }; };
+  const rows: Row[] = [
+    line('same', '# Handover'), line('added', '```'), line('added', '## Not a heading'), line('added', '```'),
+    line('same', '## State'), line('same', 'old text'), line('added', '- **New** in [the app](https://x.y) `a.b`'), line('added', '| --- | --- |'),
+    { old: 90, new: 91, segments: [{ kind: 'same', text: `${'word '.repeat(40)}was ` }, { kind: 'removed', text: 'never' }, { kind: 'added', text: 'always' }, { kind: 'same', text: ` done${' word'.repeat(40)}` }] },
+    { old: 91, new: 92, segments: [{ kind: 'same', text: 'only ' }, { kind: 'removed', text: 'less' }] },
+    { old: 92, new: null, segments: [{ kind: 'removed', text: 'gone' }] },
+    line('added', '## 2026-12-21 Older'), line('added', 'a'), line('added', '## 2026-12-22 Newer'), line('added', 'b'), line('added', '## Empty'),
+  ];
+  const entries = newEntries(rows);
+  assert.deepEqual(entries.map(e => e.heading), ['2026-12-22 Newer', '2026-12-21 Older', 'State']);
+  assert.equal(entries[2].text[0], 'New in the app a.b');
+  assert.match(entries[2].text[1], /^… (word )+was always done( word)+ …$/);
+  assert.equal(entries[2].text.length, 2);
+  assert.equal(plain('1. **a** __b__'), 'a b');
 });

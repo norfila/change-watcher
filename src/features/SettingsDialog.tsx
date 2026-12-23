@@ -15,6 +15,7 @@ export function SettingsDialog({ preferences, onSave, onClose }: { preferences: 
   const [theme, setTheme] = useState(preferences.theme);
   const [watched, setWatched] = useState(preferences.watched.join('\n'));
   const [routine, setRoutine] = useState(preferences.routine.join('\n'));
+  const [reports, setReports] = useState(preferences.reports.join('\n'));
   const system = { value: 'system', label: t('prefs.system') };
   const ownName = (code: string) => { const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code; return name[0].toLocaleUpperCase(code) + name.slice(1); };
   return <Dialog title={t('settings')} onClose={onClose}>
@@ -24,8 +25,9 @@ export function SettingsDialog({ preferences, onSave, onClose }: { preferences: 
       <div className="field is-inline"><span>{t('prefs.theme')}</span><Select label={t('prefs.theme')} value={theme} onChange={setTheme} options={[system, ...['light', 'dark'].map(value => ({ value, label: t(`prefs.${value}`) }))]} /></div>
       <label className="field"><span>{t('prefs.watched')}</span><small>{t('prefs.watchedHint')}</small><textarea rows={5} spellCheck={false} value={watched} onChange={event => setWatched(event.target.value)} /></label>
       <label className="field"><span>{t('prefs.routine')}</span><small>{t('prefs.routineHint')}</small><textarea rows={5} spellCheck={false} value={routine} onChange={event => setRoutine(event.target.value)} /></label>
+      <label className="field"><span>{t('prefs.reports')}</span><small>{t('prefs.reportsHint')}</small><textarea rows={3} spellCheck={false} value={reports} onChange={event => setReports(event.target.value)} /></label>
       <p className="message note">{t('prefs.readOnly')}</p>
     </div>
-    <footer><Button onClick={onClose}>{t('cancel')}</Button><Button primary onClick={() => onSave({ ...preferences, language, theme, watched: lines(watched), routine: lines(routine) })}>{t('prefs.save')}</Button></footer>
+    <footer><Button onClick={onClose}>{t('cancel')}</Button><Button primary onClick={() => onSave({ ...preferences, language, theme, watched: lines(watched), routine: lines(routine), reports: lines(reports) })}>{t('prefs.save')}</Button></footer>
   </Dialog>;
 }

@@ -129,12 +129,21 @@ fn overview(app: App, id: String, days: Option<i64>, seen: Option<Seen>) -> Resu
         return reader.overview(&Start::Days(days.clamp(1, 3650)), &HashMap::new());
     }
     let seen = seen.unwrap_or(project.seen);
-    let start = match (seen.at, seen.commit) {
+    reader.overview(&start_of(&seen), &seen.files)
+}
+
+fn start_of(seen: &Seen) -> Start {
+    match (seen.at, &seen.commit) {
         (None, _) => Start::Days(7),
-        (Some(_), Some(commit)) => Start::Commit(commit),
+        (Some(_), Some(commit)) => Start::Commit(commit.clone()),
         (Some(_), None) => Start::Nothing,
-    };
-    reader.overview(&start, &seen.files)
+    }
+}
+
+/// The commits since the last look, for the news.
+#[tauri::command(async)]
+fn work_since(app: App, id: String, seen: Seen) -> Result<Recent> {
+    RepoReader::open(&project(&app, &id)?.path)?.work_since(&start_of(&seen), COMMITS_LISTED)
 }
 
 #[tauri::command(async)]
@@ -177,7 +186,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, overview, recent, file_history, compare
+            load_state, save_preferences, add_projects, remove_project, set_seen, set_starred, overview, work_since, recent, file_history, compare
         ])
         .run(tauri::generate_context!())
         .expect("the app window could not be opened");

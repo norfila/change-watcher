@@ -63,18 +63,7 @@ pub struct Overview {
 impl RepoReader {
     pub fn overview(&self, start: &Start, marks: &HashMap<String, FileMark>) -> Result<Overview> {
         let head = self.head()?;
-        let mut start_lost = false;
-        let base = match start {
-            Start::Days(days) => self.commit_before(head, *days)?,
-            Start::Nothing => None,
-            Start::Commit(id) => match self.known(id) {
-                Some(id) => Some(id),
-                None => {
-                    start_lost = true;
-                    self.commit_before(head, 7)?
-                }
-            },
-        };
+        let (base, start_lost) = self.base(head, start)?;
 
         let touched = self.touched_since(head, base)?;
         let open: HashSet<String> = self.changes_to_disk(head)?.into_iter().map(|d| d.path).collect();
@@ -131,6 +120,18 @@ impl RepoReader {
         })
     }
 
+    /// The commit to start from, and whether the remembered one no longer exists.
+    pub(crate) fn base(&self, head: Option<Oid>, start: &Start) -> Result<(Option<Oid>, bool)> {
+        Ok(match start {
+            Start::Days(days) => (self.commit_before(head, *days)?, false),
+            Start::Nothing => (None, false),
+            Start::Commit(id) => match self.known(id) {
+                Some(id) => (Some(id), false),
+                None => (self.commit_before(head, 7)?, true),
+            },
+        })
+    }
+
     /// Files that were ticked off and changed again, but are back to how they were at the
     /// start. A comparison with the start (`differing`) does not contain them.
     fn undone<'m>(&self, marks: &'m HashMap<String, FileMark>, differing: &[Delta1]) -> Result<Vec<(Delta1, &'m FileMark)>> {
@@ -184,7 +185,7 @@ impl RepoReader {
         Ok(None)
     }
 
-    fn commit_ids(&self, head: Option<Oid>, hide: Option<Oid>) -> Result<Vec<Oid>> {
+    pub(crate) fn commit_ids(&self, head: Option<Oid>, hide: Option<Oid>) -> Result<Vec<Oid>> {
         let Some(head) = head else { return Ok(Vec::new()) };
         let mut walk = self.repo.revwalk()?;
         walk.set_sorting(Sort::TIME)?;

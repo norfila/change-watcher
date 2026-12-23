@@ -21,6 +21,8 @@ pub struct Preferences {
     pub layout: String,
     pub watched: Vec<String>,
     pub routine: Vec<String>,
+    /// Files in which agents report; their new text is part of the news.
+    pub reports: Vec<String>,
 }
 
 impl Default for Preferences {
@@ -32,6 +34,7 @@ impl Default for Preferences {
             layout: "inline".into(),
             watched: list(&["Rules/", "Skills/", "AGENTS.md", "CLAUDE.md"]),
             routine: list(&["HANDOVER.md", "BACKLOG.md", "DECISIONS.md", "_trash/", "*.lock", "package-lock.json"]),
+            reports: list(&["HANDOVER.md", "DECISIONS.md"]),
         }
     }
 }
@@ -158,6 +161,7 @@ mod tests {
         assert_eq!((state.projects[0].seen.files.len(), state.projects[0].seen.unread.len()), (1, 0));
         let preferences = state.preferences;
         assert_eq!((preferences.language.as_str(), preferences.layout.as_str()), ("de", "inline"));
+        assert_eq!(preferences.reports, ["HANDOVER.md", "DECISIONS.md"]);
     }
 
     #[test]

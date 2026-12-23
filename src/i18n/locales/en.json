@@ -1,7 +1,7 @@
 {
   "app": "Change Visualizer",
   "close": "Close", "cancel": "Cancel", "undo": "Undo", "refresh": "Refresh", "showMore": "Show {{count}} more",
-  "loading": "Loading …", "allProjects": "All projects", "projects": "Projects", "addProject": "Add folder", "settings": "Settings",
+  "loading": "Loading …", "projects": "Projects", "addProject": "Add folder", "settings": "Settings",
   "pickFolder": "Choose a project, or a folder that contains projects",
   "welcome": { "title": "See what changed in your projects", "text": "Add a project folder, or a folder with several projects in it. Every project with a Git history is found. The app only reads them; it never changes anything there." },
   "added_one": "{{count}} project added.", "added_other": "{{count}} projects added.",
@@ -39,12 +39,21 @@
     "same": "No difference between these two versions.", "binary": "This is not a text file, so it can't be compared.", "tooLarge": "This file is too large to compare (over 1 MB).", "protected": "Files with keys or passwords are listed, but their contents are never shown.",
     "line": "Line"
   },
-  "home": { "open": "Open", "quiet": "Nothing watched has changed." },
+  "news": {
+    "title": "News", "readAt": "read at {{time}}", "projects_one": "{{count}} project", "projects_other": "{{count}} projects",
+    "commits_one": "{{formatted}} commit in {{projects}} since your last look", "commits_other": "{{formatted}} commits in {{projects}} since your last look",
+    "files_one": "{{count}} file", "files_other": "{{count}} files", "uncommitted": "Not committed yet", "watched": "Watched: {{names}}",
+    "report": "New in {{name}}", "reportChanged": "{{name}} was changed", "noHeading": "Without a heading",
+    "loading_one": "Reading {{count}} project …", "loading_other": "Reading {{count}} projects …", "nothing": "Nothing new since your last look.", "quiet": "Nothing new in:",
+    "cut": "Only the newest 2,000 commits of a project are shown.", "source": "Titles and reports are the agents' own words. What they did not write down is not here.",
+    "nothingWatched": "No watched file has changed.", "unwatched": "Changed, but without a watched file: {{list}}"
+  },
   "remove": { "action": "Remove from the list", "title": "Remove {{name}} from the list?", "text": "The app forgets what you have seen there. The folder itself is not touched.", "confirm": "Remove" },
   "prefs": {
     "language": "Language", "theme": "Appearance", "system": "Same as the system", "light": "Light", "dark": "Dark",
     "watched": "Watched files", "watchedHint": "Changes to these files are always at the top, in every project. One pattern per line: Rules/ is a folder, AGENTS.md a file name, * any text.",
     "routine": "Routine notes", "routineHint": "Files that change all the time, or that don't need a look. They are folded away and can be hidden in the heat map.",
+    "reports": "Reports", "reportsHint": "Files in which agents write down what they did. New text in them is shown in the news.",
     "projects": "Projects", "readOnly": "This app only reads your projects. It saves its own settings in its own folder.", "save": "Save"
   },
   "error": {

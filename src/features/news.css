@@ -1,0 +1,37 @@
+.news { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 760px) minmax(260px, 340px); justify-content: space-between; align-items: start; gap: 12px 36px; padding: 0 20px 72px; }
+.feed-day { margin: 18px 0 4px; font-size: 13px; color: var(--secondary); }
+.feed > section:first-child .feed-day { margin-top: 6px; }
+.feed-quiet, .feed-source, .watched-none { margin-top: 18px; color: var(--secondary); font-size: 13px; }
+.feed-quiet { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.link { padding: 2px 0; color: var(--accent); font-size: 13px; }
+.link:hover { text-decoration: underline; }
+.story { padding: 12px 0 14px; border-bottom: 1px solid var(--border); }
+.story-head { display: grid; gap: 1px; width: calc(100% + 16px); margin: 0 -8px; padding: 3px 8px; border-radius: var(--radius); }
+.story-head:hover, .entry-head:hover, .report-head:hover { background: var(--surface); }
+.story-title { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.story-area { margin-left: 10px; font-size: 14px; font-weight: 400; }
+.subjects { margin-top: 5px; display: grid; gap: 3px; }
+.subjects li { position: relative; padding-left: 14px; overflow-wrap: anywhere; }
+.subjects li::before { content: ''; position: absolute; left: 2px; top: .65em; width: 4px; height: 4px; border-radius: 50%; background: var(--border-strong); }
+.story-watched { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--amber); font-size: 13px; overflow-wrap: anywhere; }
+.story-watched svg { align-self: center; }
+.story.is-open { padding: 0; border: 0; }
+.story.is-open .story-head { grid-template-columns: max-content max-content minmax(0, 1fr); align-items: baseline; gap: 12px; }
+.story.is-open .story-title { font-size: 14px; }
+.story-files { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); font-size: 13px; }
+.report { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--border); }
+.report-head { display: inline-flex; align-items: center; gap: 6px; padding: 1px 6px 1px 4px; border-radius: 6px; color: var(--secondary); font-size: 13px; }
+.entry-head { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 2px 4px; border-radius: 6px; }
+.entry-head svg { align-self: flex-start; margin-top: 4px; color: var(--secondary); }
+.entry-text { min-width: 0; display: grid; }
+.entry-title { overflow-wrap: anywhere; }
+.entry-start { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); font-size: 13px; }
+.entry-body { display: grid; gap: 6px; max-width: 70ch; margin: 2px 0 8px 23px; color: var(--secondary); overflow-wrap: anywhere; }
+.watched { position: sticky; top: 0; padding-top: 6px; }
+.watched h2 { margin-bottom: 2px; }
+.watched h3 { margin-top: 12px; font-size: 14px; font-weight: 600; }
+.watched ul { margin: 2px -8px 0; }
+.watched .message { padding: 8px 0; }
+@media (max-width: 1080px) {
+  .news { grid-template-columns: minmax(0, 1fr) 220px; gap: 12px 24px; }
+}
