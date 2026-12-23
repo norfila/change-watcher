@@ -119,20 +119,22 @@ fn set_starred(app: App, id: String, starred: Vec<String>) -> Result<State> {
     change_project(&app, &id, |project| project.starred = starred)
 }
 
-/// Without `days`: since the last look, or the last 7 days if there was none.
+/// Without `days`: since the last look, or the last 7 days if there was none. The window
+/// passes what it shows as `seen`, because that may not be saved yet.
 #[tauri::command(async)]
-fn overview(app: App, id: String, days: Option<i64>) -> Result<Overview> {
+fn overview(app: App, id: String, days: Option<i64>, seen: Option<Seen>) -> Result<Overview> {
     let project = project(&app, &id)?;
     let reader = RepoReader::open(&project.path)?;
     if let Some(days) = days {
         return reader.overview(&Start::Days(days.clamp(1, 3650)), &HashMap::new());
     }
-    let start = match (project.seen.at, project.seen.commit) {
+    let seen = seen.unwrap_or(project.seen);
+    let start = match (seen.at, seen.commit) {
         (None, _) => Start::Days(7),
         (Some(_), Some(commit)) => Start::Commit(commit),
         (Some(_), None) => Start::Nothing,
     };
-    reader.overview(&start, &project.seen.files)
+    reader.overview(&start, &seen.files)
 }
 
 #[tauri::command(async)]

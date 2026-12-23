@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCheck, GitBranch, RefreshCw, Trash2 } from 'lucide-react';
 import { Button, IconButton, Message } from '../components/Controls.tsx';
@@ -6,6 +6,8 @@ import { Select } from '../components/Select.tsx';
 import { backend } from '../lib/backend.ts';
 import { dateTime, number } from '../lib/format.ts';
 import type { Change, Layout, Overview, Preferences, Project } from '../lib/types.ts';
+import { isOpened } from '../lib/seen.ts';
+import { openNeighbour, useListKeys } from '../lib/shortcuts.ts';
 import { useLoad, type Loaded } from '../lib/useLoad.ts';
 import { ChangesView } from './ChangesView.tsx';
 import { ComparePane } from './ComparePane.tsx';
@@ -18,16 +20,19 @@ const VIEWS = ['changes', 'recent', 'heat'] as const;
 interface Props {
   project: Project; preferences: Preferences; sinceLook: Loaded<Overview> | undefined; refresh: number; first: Selection | null;
   onRefresh: () => void; onStar: (path: string) => void; onRemove: () => void; onLayout: (layout: Layout) => void;
+  onOpened: (path: string, change: Change | undefined) => void; onForget: (path?: string) => void;
   onSeenAll: (overview: Overview) => void; onSeenFile: (overview: Overview, change: Change) => void;
 }
 
-export function ProjectPage({ project, preferences, sinceLook, refresh, first, onRefresh, onStar, onRemove, onLayout, onSeenAll, onSeenFile }: Props) {
+export function ProjectPage({ project, preferences, sinceLook, refresh, first, onRefresh, onStar, onRemove, onLayout, onOpened, onForget, onSeenAll, onSeenFile }: Props) {
   const { t } = useTranslation();
   const [view, setView] = useState<(typeof VIEWS)[number]>('changes');
   const [start, setStart] = useState('seen');
   const [range, setRange] = useState('14');
   const [selection, setSelection] = useState<Selection | null>(first);
   const [expanded, setExpanded] = useState(false);
+  const [filter, setFilter] = useState('');
+  const list = useRef<HTMLDivElement>(null);
   useEffect(() => { if (first) { setSelection(first); setView('changes'); setStart('seen'); } }, [first]);
 
   const days = start === 'seen' ? null : Number(start);
@@ -36,7 +41,19 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
   const overview = days === null ? sinceLook ?? { data: null, error: null, busy: true } : chosen;
   const { data } = overview;
   // Everything since the last look is marked, so that is what has to be on the screen.
-  const canMark = view === 'changes' && days === null;
+  const sinceSeen = view === 'changes' && days === null;
+  const canMark = sinceSeen && !filter.trim();
+  const close = () => { setSelection(null); setExpanded(false); };
+  useListKeys({ list: () => list.current, selected: selection !== null, onClose: close });
+  /** Goes on to the next file before the open one leaves the list. */
+  function leave(path: string, mark: () => void) {
+    if (selection?.path === path && !openNeighbour(list.current)) { close(); list.current?.focus(); }
+    mark();
+  }
+  // Something to note down once the open file has been on the screen for a moment.
+  const opened = sinceSeen && selection?.origin.kind === 'start' ? data?.changes.find(change => change.path === selection.path) : undefined;
+  const skipped = sinceSeen && selection ? project.seen.unread[selection.path] : undefined;
+  const openKey = (opened && !isOpened(project.seen, opened)) || (skipped && !skipped.opened) ? `${selection?.path} ${opened?.fingerprint}` : null;
   const lastDays = (count: number) => ({ value: String(count), label: t('start.days', { count }) });
   const wide = view === 'heat' && !selection;
   const shape = wide ? 'is-wide' : selection && expanded ? 'is-expanded' : preferences.layout === 'split' ? 'is-split' : '';
@@ -50,7 +67,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
       </div>
       <IconButton label={t('remove.action')} onClick={onRemove}><Trash2 size={16} /></IconButton>
       <IconButton label={t('refresh')} className={overview.busy ? 'is-busy' : ''} onClick={onRefresh}><RefreshCw size={16} /></IconButton>
-      <Button primary disabled={!data || !canMark} title={canMark ? undefined : t('markAllWhere')} onClick={() => data && onSeenAll(data)}><CheckCheck size={16} aria-hidden="true" />{t('markAll')}</Button>
+      <Button primary disabled={!data || !canMark} title={canMark ? undefined : t('markAllWhere')} onClick={() => { if (data) onSeenAll(data); close(); }}><CheckCheck size={16} aria-hidden="true" />{t('markAll')}</Button>
     </header>
     <nav className="tabs" aria-label={t('tab.label')}>
       {VIEWS.map(name => <button key={name} type="button" aria-current={view === name || undefined} onClick={() => { setView(name); setSelection(null); }}>{t(`tab.${name}`)}</button>)}
@@ -61,19 +78,21 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, o
         : <Select label={t('recent.range')} value={range} onChange={setRange} options={[7, 14, 30].map(lastDays)} />}</span>
     </nav>
     <div className={`columns ${shape}`}>
-      <div className="list">
+      <div className="list" ref={list} tabIndex={-1}>
         {view === 'changes'
           ? overview.error ? <Message tone="error">{t(`error.${overview.error}`)}</Message>
             : !data ? <Message>{t('loading')}</Message>
             : <>{data.startLost && <Message tone="note">{t('startLost')}</Message>}
-              <ChangesView {...{ project, preferences, selection, onStar }} overview={data} onSelect={setSelection} onSeen={days === null ? change => onSeenFile(data, change) : undefined} /></>
+              <ChangesView {...{ project, preferences, selection, onStar, filter }} overview={data} onFilter={setFilter} onSelect={setSelection}
+                onSeen={sinceSeen ? change => leave(change.path, () => onSeenFile(data, change)) : undefined}
+                onForget={sinceSeen ? path => path === undefined ? onForget() : leave(path, () => onForget(path)) : undefined} /></>
           : recent.error ? <Message tone="error">{t(`error.${recent.error}`)}</Message>
           : !recent.data ? <Message>{t('loading')}</Message>
           : view === 'recent' ? <RecentView recent={recent.data} selection={selection} onSelect={setSelection} />
           : <HeatView recent={recent.data} days={Number(range)} preferences={preferences} selection={selection} onSelect={setSelection} />}
       </div>
       {!wide && <ComparePane projectId={project.id} selection={selection} sinceLastLook={start === 'seen' && project.seen.at !== null} refresh={refresh}
-        layout={preferences.layout} onLayout={onLayout} expanded={expanded} onExpand={() => setExpanded(!expanded)} onClose={() => { setSelection(null); setExpanded(false); }} />}
+        layout={preferences.layout} onLayout={onLayout} expanded={expanded} onExpand={() => setExpanded(!expanded)} onClose={close} openKey={openKey} onOpened={() => selection && onOpened(selection.path, opened)} />}
     </div>
   </main>;
 }

@@ -44,6 +44,20 @@ pub struct Seen {
     pub commit: Option<String>,
     /// Files ticked off since, and files that were uncommitted at that time.
     pub files: HashMap<String, FileMark>,
+    /// Files whose comparison was on the screen since then, with the fingerprint they had.
+    pub opened: HashMap<String, String>,
+    /// Watched files that were marked as seen without being opened.
+    pub unread: HashMap<String, Unread>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Unread {
+    /// The commit to compare with: the look before the file was skipped.
+    pub base: Option<String>,
+    pub old_path: Option<String>,
+    pub at: i64,
+    pub opened: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -139,8 +153,10 @@ mod tests {
     #[test]
     fn settings_from_an_older_version_still_load() {
         let temp = tempfile::tempdir().unwrap();
-        fs::write(temp.path().join("settings.json"), r#"{"preferences":{"language":"de","theme":"dark"},"projects":[]}"#).unwrap();
-        let preferences = Store::open(temp.path().into()).state.preferences;
+        fs::write(temp.path().join("settings.json"), r#"{"preferences":{"language":"de","theme":"dark"},"projects":[{"id":"1","name":"a","path":"a","seen":{"at":5,"commit":null,"files":{"a.md":{"fingerprint":"f"}}}}]}"#).unwrap();
+        let state = Store::open(temp.path().into()).state;
+        assert_eq!((state.projects[0].seen.files.len(), state.projects[0].seen.unread.len()), (1, 0));
+        let preferences = state.preferences;
         assert_eq!((preferences.language.as_str(), preferences.layout.as_str()), ("de", "inline"));
     }
 

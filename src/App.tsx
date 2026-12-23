@@ -1,45 +1,60 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FolderPlus, LayoutGrid, Settings, X } from 'lucide-react';
+import { FolderPlus, Keyboard, LayoutGrid, Settings, X } from 'lucide-react';
 import { Button, IconButton, Message } from './components/Controls.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { HomePage } from './features/HomePage.tsx';
+import { KeysDialog } from './features/KeysDialog.tsx';
 import { ProjectPage } from './features/ProjectPage.tsx';
 import { SettingsDialog } from './features/SettingsDialog.tsx';
 import type { Selection } from './features/selection.ts';
 import i18n, { resolveLanguage } from './i18n/index.ts';
 import { backend, errorCode } from './lib/backend.ts';
 import { number, splitPath } from './lib/format.ts';
-import { seenAll, seenFile } from './lib/seen.ts';
-import type { Project, Seen, State } from './lib/types.ts';
+import { forgetUnread, openedFile, receipt, seenAll, seenFile } from './lib/seen.ts';
+import { isTyping, useShortcuts } from './lib/shortcuts.ts';
+import type { Change, Project, Seen, State } from './lib/types.ts';
 import { useOverviews } from './lib/useOverviews.ts';
+import { isWatched } from './lib/watched.ts';
 
 interface Notice { text: string; error?: boolean; undo?: () => void }
 const none: Project[] = [];
 
 export default function App() {
   const { t } = useTranslation();
-  const [state, setState] = useState<State | null>(null);
+  const [state, show] = useState<State | null>(null);
+  // What is on the screen may be a moment older than the last key press.
+  const latest = useRef<State | null>(null);
+  const setState = useCallback((next: State) => { latest.current = next; show(next); }, []);
   const [open, setOpen] = useState<{ id: string | null; first: Selection | null }>({ id: null, first: null });
   const [refresh, setRefresh] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [dialog, setDialog] = useState<'settings' | 'remove' | null>(null);
+  const [dialog, setDialog] = useState<'settings' | 'remove' | 'keys' | null>(null);
   const projects = state?.projects ?? none;
   const overviews = useOverviews(projects, refresh);
   const project = projects.find(p => p.id === open.id);
   const reload = useCallback(() => setRefresh(n => n + 1), []);
 
-  /** Runs a change of the app's own settings and shows what went wrong, if anything. */
-  const save = useCallback(async (change: Promise<State>, done?: Notice) => {
-    try {
-      setState(await change);
-      setNotice(done ?? null);
-    } catch (error) {
-      setNotice({ text: i18n.t(`error.${errorCode(error)}`), error: true });
-    }
-  }, []);
+  /** Runs changes of the app's own settings one after the other and shows what went wrong, if anything. */
+  const queue = useRef({ waiting: 0, last: Promise.resolve() });
+  const save = useCallback((change: () => Promise<State>, done?: Notice | null) => {
+    const { current } = queue;
+    current.waiting += 1;
+    current.last = current.last.then(async () => {
+      try {
+        const next = await change();
+        // Later changes are on the screen already, and their own answer is still to come.
+        if (current.waiting === 1) setState(next);
+        setNotice(old => done !== undefined ? done : old?.error ? null : old);
+      } catch (error) {
+        setNotice({ text: i18n.t(`error.${errorCode(error)}`), error: true });
+        if (latest.current) await backend.loadState().then(setState, () => undefined);
+      }
+      current.waiting -= 1;
+    });
+  }, [setState]);
 
-  useEffect(() => { void save(backend.loadState()); }, [save]);
+  useEffect(() => save(backend.loadState), [save]);
   useEffect(() => {
     // Agents work while this window is in the background, so look again on return.
     window.addEventListener('focus', reload);
@@ -72,8 +87,23 @@ export default function App() {
     }
   }
 
-  const setSeen = (target: Project, seen: Seen, text: string) =>
-    void save(backend.setSeen(target.id, seen), { text, undo: () => void save(backend.setSeen(target.id, target.seen)) });
+  /** Shows the change at once and saves it afterwards, so that quick key presses build on each other. */
+  function setSeen(id: string, change: (seen: Seen) => Seen, text?: string) {
+    const { current } = latest;
+    const before = current?.projects.find(p => p.id === id)?.seen;
+    if (!current || !before) return;
+    const seen = change(before);
+    setState({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, seen } : p) });
+    const undo = () => setSeen(id, now => ({ ...before, opened: { ...before.opened, ...now.opened } }));
+    if (text !== undefined) setNotice({ text, undo: () => { setNotice(null); undo(); } });
+    save(() => backend.setSeen(id, seen));
+  }
+
+  useShortcuts((event, target) => {
+    if (isTyping(target)) return;
+    if (event.key === '?') { event.preventDefault(); setDialog('keys'); }
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z' && notice?.undo) { event.preventDefault(); notice.undo(); }
+  });
 
   if (!state) return <div className="center">{notice ? <Message tone="error">{notice.text}</Message> : <Message>{t('loading')}</Message>}</div>;
   return <div className="app">
@@ -89,24 +119,33 @@ export default function App() {
         })}
       </nav>
       <Button onClick={() => void add()}><FolderPlus size={16} aria-hidden="true" />{t('addProject')}</Button>
-      <Button className="is-quiet" onClick={() => setDialog('settings')}><Settings size={16} aria-hidden="true" />{t('settings')}</Button>
+      <div className="sidebar-end"><Button className="is-quiet" onClick={() => setDialog('settings')}><Settings size={16} aria-hidden="true" />{t('settings')}</Button>
+        <IconButton label={t('keys.open')} onClick={() => setDialog('keys')}><Keyboard size={16} /></IconButton></div>
     </aside>
     {project
       ? <ProjectPage key={project.id} project={project} preferences={state.preferences} sinceLook={overviews[project.id]} refresh={refresh} first={open.first} onRefresh={reload}
           onRemove={() => setDialog('remove')}
-          onLayout={layout => void save(backend.savePreferences({ ...state.preferences, layout }))}
-          onStar={path => void save(backend.setStarred(project.id, project.starred.includes(path) ? project.starred.filter(p => p !== path) : [...project.starred, path]))}
-          onSeenAll={overview => setSeen(project, seenAll(project.seen, overview, Math.floor(Date.now() / 1000)), t('markedAll', { name: project.name }))}
-          onSeenFile={(overview, change) => setSeen(project, seenFile(project.seen, overview, change), t('markedFile', { name: splitPath(change.path).name }))} />
+          onLayout={layout => save(() => backend.savePreferences({ ...state.preferences, layout }))}
+          onStar={path => save(() => backend.setStarred(project.id, project.starred.includes(path) ? project.starred.filter(p => p !== path) : [...project.starred, path]))}
+          onSeenAll={overview => {
+            const watched = (change: Change) => isWatched(change, project, state.preferences);
+            const { files, opened, unread } = receipt(project.seen, overview, watched);
+            const text = files ? t('receipt.files', { count: files, opened, name: project.name, formatted: number(files) }) : t('markedAll', { name: project.name });
+            setSeen(project.id, seen => seenAll(seen, overview, Math.floor(Date.now() / 1000), watched), unread ? `${text} ${t('receipt.unread', { count: unread })}` : text);
+          }}
+          onSeenFile={(overview, change) => setSeen(project.id, seen => seenFile(seen, overview, change), t('markedFile', { name: splitPath(change.path).name }))}
+          onOpened={(path, change) => setSeen(project.id, seen => openedFile(seen, path, change))}
+          onForget={path => setSeen(project.id, seen => forgetUnread(seen, path), t('unread.forgotten', { name: path === undefined ? t('unread.all') : splitPath(path).name }))} />
       : projects.length
         ? <HomePage projects={projects} overviews={overviews} preferences={state.preferences} onRefresh={reload} onOpen={(id, first = undefined) => setOpen({ id, first: first ?? null })} />
         : <main className="center"><section className="welcome"><h1>{t('welcome.title')}</h1><p>{t('welcome.text')}</p><Button primary onClick={() => void add()}><FolderPlus size={16} aria-hidden="true" />{t('addProject')}</Button></section></main>}
     <div className="notice-area" aria-live="polite">{notice && <div className={`notice ${notice.error ? 'is-error' : ''}`}>
       <span>{notice.text}</span>{notice.undo && <Button onClick={notice.undo}>{t('undo')}</Button>}<IconButton label={t('close')} onClick={() => setNotice(null)}><X size={14} /></IconButton></div>}</div>
-    {dialog === 'settings' && <SettingsDialog preferences={state.preferences} onClose={() => setDialog(null)} onSave={preferences => { setDialog(null); void save(backend.savePreferences(preferences)); }} />}
+    {dialog === 'settings' && <SettingsDialog preferences={state.preferences} onClose={() => setDialog(null)} onSave={preferences => { setDialog(null); save(() => backend.savePreferences(preferences)); }} />}
+    {dialog === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
     {dialog === 'remove' && project && <Dialog title={t('remove.title', { name: project.name })} onClose={() => setDialog(null)}>
       <header><h2>{t('remove.title', { name: project.name })}</h2></header><p>{t('remove.text')}</p>
-      <footer><Button data-autofocus onClick={() => setDialog(null)}>{t('cancel')}</Button><Button primary onClick={() => { setDialog(null); setOpen({ id: null, first: null }); void save(backend.removeProject(project.id)); }}>{t('remove.confirm')}</Button></footer>
+      <footer><Button data-autofocus onClick={() => setDialog(null)}>{t('cancel')}</Button><Button primary onClick={() => { setDialog(null); setOpen({ id: null, first: null }); save(() => backend.removeProject(project.id)); }}>{t('remove.confirm')}</Button></footer>
     </Dialog>}
   </div>;
 }

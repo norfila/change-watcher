@@ -1,67 +1,97 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, Search, Star } from 'lucide-react';
 import { Button, IconButton, Message } from '../components/Controls.tsx';
 import { FileName, StatusTag } from '../components/FileName.tsx';
-import type { Change, Overview, Preferences, Project } from '../lib/types.ts';
+import { dateTime } from '../lib/format.ts';
+import { isOpened } from '../lib/seen.ts';
+import type { Change, Overview, Preferences, Project, Unread } from '../lib/types.ts';
 import { groupOf, isWatched } from '../lib/watched.ts';
 import type { Group } from '../lib/watched.ts';
+import { selectChange, selectUnread } from './selection.ts';
 import type { Select, Selection } from './selection.ts';
 
 const ROWS_AT_ONCE = 200;
+type Section = Group | 'unread';
 
 interface Props {
   project: Project; preferences: Preferences; overview: Overview; selection: Selection | null;
+  filter: string; onFilter: (text: string) => void;
   onSelect: Select; onStar: (path: string) => void;
-  /** Missing when a fixed number of days is shown, because ticking off has no effect there. */
+  /** Both are missing when a fixed number of days is shown, because ticking off has no effect there. */
   onSeen?: (change: Change) => void;
+  onForget?: (path?: string) => void;
 }
 
 export function ChangesView(props: Props) {
   const { t } = useTranslation();
-  const { project, preferences, overview } = props;
-  const [filter, setFilter] = useState('');
-  const groups: Record<Group, Change[]> = { watched: [], deleted: [], other: [], routine: [] };
+  const { project, preferences, overview, selection, filter, onFilter, onForget } = props;
+  const [folded, setFolded] = useState<Partial<Record<Section, boolean>>>({ routine: true, unread: true });
+  const [limits, setLimits] = useState<Partial<Record<Section, number>>>({});
   const wanted = filter.trim().toLowerCase();
-  for (const change of overview.changes) if (change.path.toLowerCase().includes(wanted)) groups[groupOf(change, project, preferences)].push(change);
-  const shown = (Object.keys(groups) as Group[]).filter(group => groups[group].length);
+  const matching = (path: string) => path.toLowerCase().includes(wanted);
 
-  if (!overview.changes.length) return <Message>{t('nothingNew')}</Message>;
+  const groups: Record<Group, Change[]> = { watched: [], deleted: [], other: [], routine: [] };
+  for (const change of overview.changes) if (matching(change.path)) groups[groupOf(change, project, preferences)].push(change);
+  // A skipped file that has changed again is in the list above, compared with the older version.
+  const listed = new Set(overview.changes.map(change => change.path));
+  const skipped = onForget ? Object.entries(project.seen.unread).filter(([path]) => !listed.has(path) && matching(path)) : [];
+
+  // The list is one stop for the Tab key: the open file, or the first one on the screen.
+  const limitOf = (name: Section) => limits[name] ?? ROWS_AT_ONCE;
+  const onScreen = (name: Section, paths: string[]) => folded[name] ? [] : paths.slice(0, limitOf(name));
+  const names = Object.keys(groups) as Group[];
+  for (const name of names) groups[name].sort((a, b) => b.commits - a.commits || a.path.localeCompare(b.path));
+  const visible = [...names.flatMap(name => onScreen(name, groups[name].map(change => change.path))), ...onScreen('unread', skipped.map(([path]) => path))];
+  const tabStop = selection && visible.includes(selection.path) ? selection.path : visible[0];
+
+  const section = (name: Section, count: number, rows: ReactNode, end?: ReactNode) => count > 0 && <section key={name} className={`group is-${name}`}>
+    <button type="button" className="group-head" aria-expanded={!folded[name]} onClick={() => setFolded({ ...folded, [name]: !folded[name] })}>
+      <ChevronRight size={14} aria-hidden="true" />{t(`group.${name}`)}<span className="count">{count}</span>
+    </button>
+    {!folded[name] && <><ul>{rows}</ul>
+      {count > limitOf(name) && <Button onClick={() => setLimits({ ...limits, [name]: limitOf(name) + ROWS_AT_ONCE })}>{t('showMore', { count: Math.min(ROWS_AT_ONCE, count - limitOf(name)) })}</Button>}{end}</>}
+  </section>;
+
+  if (!overview.changes.length && !skipped.length && !wanted) return <Message>{t('nothingNew')}</Message>;
   return <>
     <label className="filter"><Search size={14} aria-hidden="true" /><span className="sr-only">{t('filter')}</span>
-      <input type="search" value={filter} placeholder={t('filter')} onChange={event => setFilter(event.target.value)} /></label>
-    {!shown.length && <Message>{t('noMatch')}</Message>}
-    {shown.map(group => <ChangeGroup key={group} group={group} changes={groups[group]} startOpen={group !== 'routine'} {...props} />)}
+      <input type="search" value={filter} placeholder={t('filter')} onChange={event => onFilter(event.target.value)} /></label>
+    {!overview.changes.length ? <Message>{t('nothingNew')}</Message>
+      : !names.some(name => groups[name].length) && !skipped.length && <Message>{t('noMatch')}</Message>}
+    {names.map(name => section(name, groups[name].length,
+      groups[name].slice(0, limitOf(name)).map(change => <ChangeRow key={change.path} change={change} tabStop={change.path === tabStop} {...props} />)))}
+    {section('unread', skipped.length,
+      skipped.slice(0, limitOf('unread')).map(([path, entry]) => <UnreadRow key={path} path={path} entry={entry} tabStop={path === tabStop} {...props} />),
+      <Button className="is-quiet" onClick={() => onForget?.()}>{t('unread.clear')}</Button>)}
   </>;
 }
 
-function ChangeGroup({ group, changes, startOpen, ...props }: Props & { group: Group; changes: Change[]; startOpen: boolean }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(startOpen);
-  const [limit, setLimit] = useState(ROWS_AT_ONCE);
-  const sorted = changes.toSorted((a, b) => b.commits - a.commits || a.path.localeCompare(b.path));
-  return <section className={`group is-${group}`}>
-    <button type="button" className="group-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <ChevronRight size={14} aria-hidden="true" />{t(`group.${group}`)}<span className="count">{changes.length}</span>
-    </button>
-    {open && <ul>{sorted.slice(0, limit).map(change => <ChangeRow key={change.path} change={change} {...props} />)}</ul>}
-    {open && sorted.length > limit && <Button onClick={() => setLimit(limit + ROWS_AT_ONCE)}>{t('showMore', { count: Math.min(ROWS_AT_ONCE, sorted.length - limit) })}</Button>}
-  </section>;
-}
-
-function ChangeRow({ change, project, preferences, selection, onSelect, onStar, onSeen }: { change: Change } & Props) {
+function ChangeRow({ change, tabStop, project, preferences, selection, onSelect, onStar, onSeen }: { change: Change; tabStop: boolean } & Props) {
   const { t } = useTranslation();
   const starred = project.starred.includes(change.path);
   const byRule = !starred && isWatched(change, project, preferences);
-  return <li className="row">
-    <IconButton label={t(starred ? 'unwatch' : byRule ? 'watchedByRule' : 'watch')} className={`star ${starred ? 'is-on' : byRule ? 'is-rule' : ''}`} aria-pressed={starred} onClick={() => onStar(change.path)}><Star size={14} /></IconButton>
-    <button type="button" className="row-main" aria-current={selection?.path === change.path || undefined}
-      onClick={() => onSelect({ path: change.path, oldPath: change.oldPath, origin: { kind: 'start', base: change.base, undone: change.undone } })}>
-      <FileName path={change.path} />
+  const opened = onSeen !== undefined && isOpened(project.seen, change);
+  return <li className={`row ${opened ? 'is-opened' : ''}`}>
+    <IconButton tabIndex={-1} label={t(starred ? 'unwatch' : byRule ? 'watchedByRule' : 'watch')} className={`star ${starred ? 'is-on' : byRule ? 'is-rule' : ''}`} aria-pressed={starred} onClick={() => onStar(change.path)}><Star size={14} /></IconButton>
+    <button type="button" className="row-main" tabIndex={tabStop ? 0 : -1} aria-current={selection?.path === change.path || undefined} onClick={() => onSelect(selectChange(change, project.seen))}>
+      <FileName path={change.path} />{opened && <span className="sr-only">{t('opened')}</span>}
       <StatusTag status={change.status} undone={change.undone} />
       {change.uncommitted && <span className="tag is-open">{t('uncommitted')}</span>}
       {change.commits > 1 && <span className="times" title={t('timesHint', { count: change.commits })}>{t('times', { count: change.commits })}</span>}
     </button>
-    {onSeen && <IconButton label={t('markFile')} className="tick" onClick={() => onSeen(change)}><Check size={15} /></IconButton>}
+    {onSeen && <IconButton tabIndex={-1} label={t('markFile')} className="tick" onClick={() => onSeen(change)}><Check size={15} /></IconButton>}
+  </li>;
+}
+
+function UnreadRow({ path, entry, tabStop, selection, onSelect, onForget }: { path: string; entry: Unread; tabStop: boolean } & Props) {
+  const { t } = useTranslation();
+  return <li className={`row ${entry.opened ? 'is-opened' : ''}`}>
+    <button type="button" className="row-main" tabIndex={tabStop ? 0 : -1} aria-current={selection?.path === path || undefined} onClick={() => onSelect(selectUnread(path, entry))}>
+      <FileName path={path} />{entry.opened && <span className="sr-only">{t('opened')}</span>}
+      <span className="times">{dateTime(entry.at)}</span>
+    </button>
+    <IconButton tabIndex={-1} label={t('unread.forget')} className="tick" onClick={() => onForget?.(path)}><Check size={15} /></IconButton>
   </li>;
 }

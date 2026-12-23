@@ -2,11 +2,12 @@
 
 A desktop app that shows what changed in your projects since you last looked. It is made for people who let AI agents work in several projects at once and lose track of what they commit.
 
-- **Since your last look:** many commits to one file become one comparison. "Mark all as seen" sets a new starting point.
+- **Since your last look:** many commits to one file become one comparison. "Mark all as seen" sets a new starting point and says how many of the files you had opened. Watched files you never opened stay listed, compared with the version from before.
 - **Watched files:** rules, skills and other files you star are always at the top.
 - **Compare:** with your last look, the previous version or any older one, word by word, in one text or side by side.
 - **Recent work:** commits joined into blocks of work.
 - **Heat map:** which files or folders change most, by day.
+- **Keyboard:** arrow keys go through the files, Enter marks one as seen and opens the next, F8 jumps to the next change. `?` shows all keys.
 
 English and German, light and dark.
 

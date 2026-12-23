@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { matches } from './patterns.ts';
 import { areaOf, groupIntoBlocks, heatMap } from './history.ts';
 import { foldUnchanged, sideBySide } from './rows.ts';
-import { seenAll, seenFile } from './seen.ts';
+import { forgetUnread, openedFile, receipt, seenAll, seenFile, settled } from './seen.ts';
 import { groupOf } from './watched.ts';
-import type { Change, Commit, Overview, Row } from './types.ts';
+import type { Change, Commit, Overview, Row, Seen } from './types.ts';
 
 const commit = (id: string, time: number, ...paths: string[]): Commit => ({
   id, time, subject: id, author: '', helpers: [], merge: false, fileCount: paths.length,
@@ -57,8 +57,8 @@ test('marking as seen keeps what was ticked off and remembers uncommitted files'
   const change = (path: string, uncommitted: boolean): Change => ({ path, uncommitted, fingerprint: `new ${path}`, oldPath: null, status: 'modified', commits: 1, base: 'old', undone: false });
   const overview: Overview = { branch: 'main', head: 'head', base: 'old', startLost: false, commits: 1, uncommitted: 2, changes: [change('open.md', true), change('done.md', false)], seenOpen: ['ticked.md'] };
   const mark = (fingerprint: string) => ({ fingerprint, commit: 'old', uncommitted: false });
-  const seen = { at: null, commit: null, files: { 'ticked.md': mark('t'), 'committed.md': mark('c'), 'done.md': mark('earlier') } };
-  assert.deepEqual(seenAll(seen, overview, 5), { at: 5, commit: 'head', files: { 'ticked.md': { fingerprint: 't', commit: 'head', uncommitted: true }, 'open.md': { fingerprint: 'new open.md', commit: 'head', uncommitted: true } } });
+  const seen = { at: null, commit: null, files: { 'ticked.md': mark('t'), 'committed.md': mark('c'), 'done.md': mark('earlier') }, opened: {}, unread: {} };
+  assert.deepEqual(seenAll(seen, overview, 5, () => false), { at: 5, commit: 'head', files: { 'ticked.md': { fingerprint: 't', commit: 'head', uncommitted: true }, 'open.md': { fingerprint: 'new open.md', commit: 'head', uncommitted: true } }, opened: {}, unread: {} });
   assert.deepEqual(seenFile(seen, overview, overview.changes[1]).files['done.md'], { fingerprint: 'new done.md', commit: 'head', uncommitted: false });
   assert.deepEqual(Object.keys(seenFile(seen, overview, { ...overview.changes[1], oldPath: 'ticked.md' }).files), ['committed.md', 'done.md']);
 });
@@ -78,4 +78,39 @@ test('a rule that is moved away stays watched until the move is seen', () => {
   assert.equal(group('_trash/b.md', 'b.md', ['b.md']), 'watched');
   assert.equal(group('_trash/b.md', 'b.md'), 'routine');
   assert.equal(group('_trash/Rules/a.md', null), 'routine');
+});
+
+const fresh: Seen = { at: 1, commit: 'old', files: {}, opened: {}, unread: {} };
+const changed = (path: string, more: Partial<Change> = {}): Change => ({ path, oldPath: null, status: 'modified', uncommitted: false, commits: 1, base: 'old', fingerprint: `1 ${path}`, undone: false, ...more });
+const overviewOf = (...changes: Change[]): Overview => ({ branch: 'main', head: 'head', base: 'old', startLost: false, commits: 1, uncommitted: 0, changes, seenOpen: [] });
+const isRule = (change: Change) => change.path.startsWith('Rules/');
+
+test('marking all says honestly what was opened and keeps skipped rules', () => {
+  const [read, skipped, other] = [changed('Rules/read.md'), changed('Rules/skipped.md'), changed('other.md')];
+  const overview = overviewOf(read, skipped, other);
+  let seen = openedFile(fresh, read.path, read);
+  assert.deepEqual(receipt(seen, overview, isRule), { files: 3, opened: 1, unread: 1 });
+  assert.equal(receipt(seen, overviewOf({ ...read, fingerprint: '2' }), isRule).opened, 0, 'changed again since it was opened');
+
+  seen = seenAll(seen, overview, 5, isRule);
+  assert.deepEqual([seen.opened, seen.unread], [{}, { 'Rules/skipped.md': { base: 'old', oldPath: null, at: 5, opened: false } }]);
+  // Skipped a second time: still compared with the version from before the first time.
+  seen = seenAll(seen, overviewOf(changed('Rules/skipped.md', { base: 'head' })), 6, isRule);
+  assert.deepEqual(seen.unread['Rules/skipped.md'], { base: 'old', oldPath: null, at: 5, opened: false });
+  // Opened: it leaves the list with the next "Mark all as seen", or when it is ticked off.
+  const opened = openedFile(seen, 'Rules/skipped.md', undefined);
+  assert.deepEqual(seenAll(opened, overviewOf(), 7, isRule).unread, {});
+  assert.deepEqual(forgetUnread(seen, 'Rules/skipped.md').unread, {});
+  assert.deepEqual(seenFile(seen, overviewOf(skipped), skipped).unread, {});
+});
+
+test('a ticked file is gone before the project has been read again', () => {
+  const [open, done] = [changed('open.md', { uncommitted: true }), changed('done.md')];
+  const overview = overviewOf(open, done);
+  const seen = seenFile(fresh, overview, open);
+  const now = settled(overview, 1, seen);
+  assert.deepEqual([now.changes.map(c => c.path), now.seenOpen], [['done.md'], ['open.md']]);
+  assert.equal(seenAll(seen, now, 5, isRule).files['open.md'].fingerprint, open.fingerprint, 'ticked uncommitted work is not forgotten');
+  assert.deepEqual(settled(overview, 1, seenAll(seen, now, 5, isRule)).changes, []);
+  assert.equal(settled(overview, 1, fresh), overview);
 });

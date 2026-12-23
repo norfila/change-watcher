@@ -1,7 +1,14 @@
 export type Layout = 'inline' | 'split';
 export interface Preferences { language: string; theme: string; layout: Layout; watched: string[]; routine: string[] }
 export interface FileMark { fingerprint: string; commit: string | null; uncommitted: boolean }
-export interface Seen { at: number | null; commit: string | null; files: Record<string, FileMark> }
+/** A watched file that was marked as seen without being opened. */
+export interface Unread { base: string | null; oldPath: string | null; at: number; opened: boolean }
+export interface Seen {
+  at: number | null; commit: string | null; files: Record<string, FileMark>;
+  /** Files whose comparison was on the screen since then, with the fingerprint they had. */
+  opened: Record<string, string>;
+  unread: Record<string, Unread>;
+}
 export interface Project { id: string; name: string; path: string; starred: string[]; seen: Seen }
 export interface State { preferences: Preferences; projects: Project[] }
 export type Status = 'added' | 'deleted' | 'modified' | 'renamed' | 'untracked' | 'conflict';

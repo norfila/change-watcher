@@ -1,7 +1,22 @@
+import type { Change, Seen, Unread } from '../lib/types.ts';
+
 /** The file on the right-hand side and how the comparison starts. */
 export interface Selection {
   path: string;
   oldPath: string | null;
-  origin: { kind: 'start'; base: string | null; undone: boolean } | { kind: 'commit'; id: string; subject: string } | { kind: 'previous' };
+  origin:
+    /** `unreadSince`: it was marked as seen at that time without ever being opened. */
+    | { kind: 'start'; base: string | null; undone: boolean; unreadSince: number | null }
+    | { kind: 'commit'; id: string; subject: string }
+    | { kind: 'previous' };
 }
 export type Select = (selection: Selection) => void;
+
+export const selectUnread = (path: string, { base, oldPath, at }: Unread): Selection => ({ path, oldPath, origin: { kind: 'start', base, undone: false, unreadSince: at } });
+
+/** A file that was skipped before is compared with the version from before that, so that nothing is missing. */
+export function selectChange(change: Change, seen: Seen): Selection {
+  const skipped = change.undone ? undefined : seen.unread[change.path];
+  return skipped ? selectUnread(change.path, skipped)
+    : { path: change.path, oldPath: change.oldPath, origin: { kind: 'start', base: change.base, undone: change.undone, unreadSince: null } };
+}
