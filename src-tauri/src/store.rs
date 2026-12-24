@@ -152,8 +152,8 @@ pub fn folder_name(path: &Path) -> String {
     path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned()
 }
 
-/// The app's data folder under its first name, next to the one it has now.
-const FIRST_FOLDER: &str = "io.github.norfila.changevisualizer";
+/// The app's data folder under its earlier names, newest first. They are next to the one it has now.
+const EARLIER_FOLDERS: [&str; 2] = ["io.github.norfila.repo-owl", "io.github.norfila.changevisualizer"];
 
 pub struct Store {
     folder: PathBuf,
@@ -164,7 +164,7 @@ impl Store {
     pub fn open(folder: PathBuf) -> Self {
         let file = folder.join("settings.json");
         if !file.exists() {
-            if let Some(state) = first_settings(&folder) {
+            if let Some(state) = earlier_settings(&folder) {
                 let store = Self { folder, state };
                 // If this fails, the next start or the next change tries again.
                 let _ = store.save(&store.state);
@@ -214,10 +214,12 @@ impl Store {
     }
 }
 
-/// The settings from under the first name. That file is only read, never changed.
-fn first_settings(folder: &Path) -> Option<State> {
-    let bytes = fs::read(folder.with_file_name(FIRST_FOLDER).join("settings.json")).ok()?;
-    serde_json::from_slice(&bytes).ok()
+/// The settings from under the newest earlier name that has some. Those files are only read, never changed.
+fn earlier_settings(folder: &Path) -> Option<State> {
+    EARLIER_FOLDERS.iter().find_map(|name| {
+        let bytes = fs::read(folder.with_file_name(name).join("settings.json")).ok()?;
+        serde_json::from_slice(&bytes).ok()
+    })
 }
 
 #[cfg(test)]
@@ -289,9 +291,9 @@ mod tests {
     }
 
     #[test]
-    fn settings_from_under_the_first_name_are_taken_over_once() {
+    fn settings_from_under_an_earlier_name_are_taken_over_once() {
         let temp = tempfile::tempdir().unwrap();
-        let (first, own) = (temp.path().join(FIRST_FOLDER), temp.path().join("own"));
+        let (first, own) = (temp.path().join(EARLIER_FOLDERS[1]), temp.path().join("own"));
         let old = r#"{"preferences":{"theme":"dark"},"projects":[]}"#;
         fs::create_dir(&first).unwrap();
         fs::write(first.join("settings.json"), "{ broken").unwrap();
@@ -304,6 +306,16 @@ mod tests {
         store.change(|s| s.preferences.theme = "light".into()).unwrap();
         assert_eq!(Store::open(own).state.preferences.theme, "light");
         assert_eq!(fs::read_to_string(first.join("settings.json")).unwrap(), old);
+    }
+
+    #[test]
+    fn the_newest_earlier_name_counts() {
+        let temp = tempfile::tempdir().unwrap();
+        for (name, theme) in EARLIER_FOLDERS.iter().zip(["dark", "light"]) {
+            fs::create_dir(temp.path().join(name)).unwrap();
+            fs::write(temp.path().join(name).join("settings.json"), format!(r#"{{"preferences":{{"theme":"{theme}"}}}}"#)).unwrap();
+        }
+        assert_eq!(Store::open(temp.path().join("own")).state.preferences.theme, "dark");
     }
 
     #[test]

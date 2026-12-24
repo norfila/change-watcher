@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0] - 2026-12-24
+
+### Changed
+- The app is now called Change Watcher; it was Repo Owl. On its first start it copies the settings of the earlier version and leaves the old file as it is.
+
 ## [0.1.0] - 2026-12-24
 
 First release, for Windows.

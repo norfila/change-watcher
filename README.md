@@ -1,8 +1,8 @@
-# Repo Owl
+# Change Watcher
 
-A desktop app that shows what changed in your projects since you last looked. It is made for people who let AI agents work in several projects at once and lose track of what they commit.
+A desktop app that shows what changed in your projects since you last looked. It is made for people who let AI agents work in several projects at once and lose track of what they commit. You open it when you want to catch up: it does not run in the background or send notifications.
 
-![A project in Repo Owl: the changed files on the left, the comparison of a rules file on the right](docs/screenshots/compare.png)
+![A project in Change Watcher: the changed files on the left, the comparison of a rules file on the right](docs/screenshots/compare.png)
 
 ## Features
 
@@ -27,10 +27,10 @@ The contents of files that usually hold keys or passwords are never shown. [How 
 
 ## Install
 
-For 64-bit Windows, from the [Releases page](https://github.com/norfila/repo-owl/releases):
+For 64-bit Windows, from the [Releases page](https://github.com/norfila/change-watcher/releases):
 
 - **Installer** (`-setup.exe`): installs for your user account only, without administrator rights.
-- **Portable** (`-portable.zip`): unpack it anywhere and start `Repo Owl.exe`. Settings are still kept in your user profile.
+- **Portable** (`-portable.zip`): unpack it anywhere and start `Change Watcher.exe`. Settings are still kept in your user profile.
 
 The files are not signed, so Windows may warn before the first start. The app needs Microsoft's WebView2, which Windows 11 includes; if it is missing, the app says where to get it.
 

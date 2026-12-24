@@ -1,5 +1,5 @@
 {
-  "app": "Repo Owl",
+  "app": "Change Watcher",
   "close": "Close", "cancel": "Cancel", "undo": "Undo", "refresh": "Refresh", "showMore": "Show {{count}} more",
   "loading": "Loading …", "projects": "Projects", "addProject": "Add folder", "settings": "Settings",
   "pickFolder": "Choose a project, or a folder that contains projects",

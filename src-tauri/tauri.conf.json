@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Repo Owl",
-  "version": "0.1.0",
-  "identifier": "io.github.norfila.repo-owl",
+  "productName": "Change Watcher",
+  "version": "0.2.0",
+  "identifier": "io.github.norfila.change-watcher",
   "build": {
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build",
@@ -11,7 +11,7 @@
   },
   "app": {
     "windows": [
-      { "label": "main", "title": "Repo Owl", "width": 1320, "height": 860, "minWidth": 940, "minHeight": 600, "center": true, "visible": false }
+      { "label": "main", "title": "Change Watcher", "width": 1320, "height": 860, "minWidth": 940, "minHeight": 600, "center": true, "visible": false }
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
@@ -21,7 +21,7 @@
     "active": true,
     "targets": "all",
     "publisher": "norfila",
-    "homepage": "https://github.com/norfila/repo-owl",
+    "homepage": "https://github.com/norfila/change-watcher",
     "copyright": "Copyright (c) 2026 norfila",
     "license": "MIT",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],

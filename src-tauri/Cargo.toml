@@ -1,5 +1,5 @@
 [package]
-name = "repo-owl"
+name = "change-watcher"
 description = "Shows what changed in your projects since you last looked"
 version.workspace = true
 edition.workspace = true

@@ -23,7 +23,7 @@ const kept = name => { const text = readFileSync(join(root, 'scripts', 'license-
 
 function rustPackages() {
   const { packages } = JSON.parse(run('cargo', ['metadata', '--format-version', '1', '--locked', '--filter-platform', TARGET]));
-  const used = new Set(run('cargo', ['tree', '-p', 'repo-owl', '--locked', '--target', TARGET, '-e', 'normal,no-proc-macro', '--prefix', 'none', '--format', '{p}'])
+  const used = new Set(run('cargo', ['tree', '-p', 'change-watcher', '--locked', '--target', TARGET, '-e', 'normal,no-proc-macro', '--prefix', 'none', '--format', '{p}'])
     .split('\n').filter(Boolean).map(line => line.split(' ').slice(0, 2).join(' ')));
   return packages.filter(({ name, version, source }) => source && used.has(`${name} v${version}`)).map(({ name, version, license, manifest_path }) => {
     const texts = textsIn(dirname(manifest_path), name.endsWith('-sys') && !name.startsWith('windows'));
@@ -49,7 +49,7 @@ function collectLicenses() {
   for (const { name, version, texts } of packages) for (const { name: file, text } of texts) users.set(text, [...(users.get(text) ?? []), `${name} ${version} (${file})`]);
   const line = '='.repeat(78);
   writeFileSync(join(licenses, 'THIRD-PARTY-LICENSES.txt'), [
-    'Repo Owl is built with the packages listed here. Where a package offers a choice', 'of licenses, all of them are included. The Rust standard library has a file of its', 'own beside this one, and the installer was made with NSIS (https://nsis.sourceforge.io).', '',
+    'Change Watcher is built with the packages listed here. Where a package offers a choice', 'of licenses, all of them are included. The Rust standard library has a file of its', 'own beside this one, and the installer was made with NSIS (https://nsis.sourceforge.io).', '',
     ...packages.map(({ name, version, license }) => `${name} ${version}: ${license}`), '',
     ...[...users].flatMap(([text, names]) => [line, ...names, line, '', text, '']),
   ].join('\n'));
@@ -62,7 +62,7 @@ function collectLicenses() {
 function neutralPaths() {
   const cargo = process.env.CARGO_HOME ?? join(homedir(), '.cargo');
   return {
-    CARGO_ENCODED_RUSTFLAGS: [[homedir(), '/home'], [cargo, '/cargo'], [root, '/repo-owl']].map(([path, name]) => `--remap-path-prefix=${path}=${name}`).join('\x1f'),
+    CARGO_ENCODED_RUSTFLAGS: [[homedir(), '/home'], [cargo, '/cargo'], [root, '/change-watcher']].map(([path, name]) => `--remap-path-prefix=${path}=${name}`).join('\x1f'),
     // For the C code of libgit2; quoted, because the path may contain spaces.
     CC_SHELL_ESCAPED_FLAGS: '1',
     CFLAGS_x86_64_pc_windows_msvc: `"/d1trimfile:${cargo}\\"`.replaceAll('\\', '\\\\'),
@@ -80,14 +80,14 @@ collectLicenses();
 const resources = Object.fromEntries(readdirSync(licenses).map(name => [`../target/publish/licenses/${name}`, `licenses/${name}`]));
 run(process.execPath, [join(root, 'node_modules', '@tauri-apps', 'cli', 'tauri.js'), 'build', '--bundles', 'nsis', '--config', JSON.stringify({ bundle: { resources } })],
   { stdio: 'inherit', env: { ...process.env, CARGO_TARGET_DIR: work, ...neutralPaths() } });
-checkPaths(join(work, 'release', 'repo-owl.exe'));
+checkPaths(join(work, 'release', 'change-watcher.exe'));
 
 const [setup] = readdirSync(bundles).filter(name => name.endsWith('-setup.exe'));
-cpSync(join(bundles, setup), join(files, `repo-owl-${version}-windows-x64-setup.exe`));
+cpSync(join(bundles, setup), join(files, `change-watcher-${version}-windows-x64-setup.exe`));
 
-const portable = join(work, 'portable'), folder = join(portable, 'Repo Owl');
+const portable = join(work, 'portable'), folder = join(portable, 'Change Watcher');
 rmSync(portable, { recursive: true, force: true }); mkdirSync(folder, { recursive: true });
-cpSync(join(work, 'release', 'repo-owl.exe'), join(folder, 'Repo Owl.exe')); cpSync(licenses, join(folder, 'licenses'), { recursive: true });
+cpSync(join(work, 'release', 'change-watcher.exe'), join(folder, 'Change Watcher.exe')); cpSync(licenses, join(folder, 'licenses'), { recursive: true });
 // The tar of Windows also writes zip files.
-run(join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-a', '-c', '-f', join(files, `repo-owl-${version}-windows-x64-portable.zip`), '-C', portable, basename(folder)]);
+run(join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-a', '-c', '-f', join(files, `change-watcher-${version}-windows-x64-portable.zip`), '-C', portable, basename(folder)]);
 console.log(readdirSync(files).map(name => join('target', 'publish', 'files', name)).join('\n'));

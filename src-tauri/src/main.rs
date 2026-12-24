@@ -335,7 +335,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // The variable is for trying things out without touching real settings.
-            let folder = match std::env::var_os("REPO_OWL_DATA_DIR") {
+            let folder = match std::env::var_os("CHANGE_WATCHER_DATA_DIR") {
                 Some(folder) => PathBuf::from(folder),
                 None => app.path().app_data_dir()?,
             };
