@@ -1,5 +1,6 @@
 [package]
 name = "repo-owl"
+description = "Shows what changed in your projects since you last looked"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

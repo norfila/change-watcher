@@ -152,6 +152,9 @@ pub fn folder_name(path: &Path) -> String {
     path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned()
 }
 
+/// The app's data folder under its first name, next to the one it has now.
+const FIRST_FOLDER: &str = "io.github.norfila.changevisualizer";
+
 pub struct Store {
     folder: PathBuf,
     pub state: State,
@@ -160,6 +163,14 @@ pub struct Store {
 impl Store {
     pub fn open(folder: PathBuf) -> Self {
         let file = folder.join("settings.json");
+        if !file.exists() {
+            if let Some(state) = first_settings(&folder) {
+                let store = Self { folder, state };
+                // If this fails, the next start or the next change tries again.
+                let _ = store.save(&store.state);
+                return store;
+            }
+        }
         let state = match fs::read(&file) {
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|_| {
                 // Unreadable: keep it aside instead of overwriting it.
@@ -201,6 +212,12 @@ impl Store {
         fs::write(&draft, serde_json::to_vec_pretty(state)?)?;
         fs::rename(draft, self.folder.join("settings.json"))
     }
+}
+
+/// The settings from under the first name. That file is only read, never changed.
+fn first_settings(folder: &Path) -> Option<State> {
+    let bytes = fs::read(folder.with_file_name(FIRST_FOLDER).join("settings.json")).ok()?;
+    serde_json::from_slice(&bytes).ok()
 }
 
 #[cfg(test)]
@@ -269,6 +286,24 @@ mod tests {
         let preferences = state.preferences;
         assert_eq!((preferences.language.as_str(), preferences.layout.as_str(), preferences.files.as_str()), ("de", "inline", "list"));
         assert_eq!(preferences.reports, ["HANDOVER.md", "DECISIONS.md"]);
+    }
+
+    #[test]
+    fn settings_from_under_the_first_name_are_taken_over_once() {
+        let temp = tempfile::tempdir().unwrap();
+        let (first, own) = (temp.path().join(FIRST_FOLDER), temp.path().join("own"));
+        let old = r#"{"preferences":{"theme":"dark"},"projects":[]}"#;
+        fs::create_dir(&first).unwrap();
+        fs::write(first.join("settings.json"), "{ broken").unwrap();
+        assert_eq!(Store::open(own.clone()).state.preferences.theme, "system");
+        assert!(!own.exists());
+        fs::write(first.join("settings.json"), old).unwrap();
+        let mut store = Store::open(own.clone());
+        assert_eq!(store.state.preferences.theme, "dark");
+        assert!(own.join("settings.json").exists());
+        store.change(|s| s.preferences.theme = "light".into()).unwrap();
+        assert_eq!(Store::open(own).state.preferences.theme, "light");
+        assert_eq!(fs::read_to_string(first.join("settings.json")).unwrap(), old);
     }
 
     #[test]
