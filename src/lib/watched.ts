@@ -13,6 +13,17 @@ export const isWatchedPath = (path: string, project: Pick<Project, 'starred'>, p
 export const isWatched = ({ path, oldPath }: Moved, project: Pick<Project, 'starred'>, patterns: Patterns) =>
   isWatchedPath(path, project, patterns) || (oldPath !== null && isWatchedPath(oldPath, project, patterns));
 
+/** The star of a moved file is still on its old path until the move has been seen. */
+export const isStarred = ({ path, oldPath }: Moved, starred: string[]) => starred.includes(path) || (oldPath !== null && starred.includes(oldPath));
+export const toggleStar = (change: Moved, starred: string[]) =>
+  isStarred(change, starred) ? starred.filter(path => path !== change.path && path !== change.oldPath) : [...starred, change.path];
+
+/** Which stars have to move because their files did; the other way round it takes them back. */
+export type Move = { from: string; to: string };
+export const starMoves = (changes: Moved[], starred: string[]): Move[] =>
+  changes.flatMap(({ path, oldPath }) => oldPath !== null && starred.includes(oldPath) && !starred.includes(path) ? [{ from: oldPath, to: path }] : []);
+export const moveStars = (starred: string[], moves: Move[]) => starred.map(path => moves.find(({ from }) => from === path)?.to ?? path);
+
 export function groupOf(change: Moved & Pick<Change, 'status' | 'brief'>, project: Pick<Project, 'starred'>, patterns: Patterns): Group {
   if (isWatched(change, project, patterns)) return 'watched';
   const routine = matchesAny(patterns.routine, change.path);

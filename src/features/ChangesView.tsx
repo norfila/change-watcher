@@ -9,7 +9,7 @@ import { dateTime, number, splitPath } from '../lib/format.ts';
 import { isOpened } from '../lib/seen.ts';
 import { foldersOf, treeRows } from '../lib/tree.ts';
 import type { Change, FileView, LineCount, Overview, Preferences, Project, Unread } from '../lib/types.ts';
-import { groupOf, isWatched } from '../lib/watched.ts';
+import { groupOf, isStarred, isWatched } from '../lib/watched.ts';
 import type { Group } from '../lib/watched.ts';
 import { selectChange, selectUnread } from './selection.ts';
 import type { Select, Selection } from './selection.ts';
@@ -34,7 +34,7 @@ interface Props {
   counts: Record<string, LineCount> | null;
   onView: (view: FileView) => void;
   filter: string; onFilter: (text: string) => void;
-  onSelect: Select; onStar: (path: string) => void;
+  onSelect: Select; onStar: (change: Change) => void;
   /** Both are missing when a fixed number of days is shown, because ticking off has no effect there. */
   onSeen?: (change: Change) => void;
   onForget?: (path?: string) => void;
@@ -121,13 +121,13 @@ const indent = (depth: number) => ({ '--depth': depth }) as CSSProperties;
 
 function ChangeRow({ change, depth, tabStop, project, preferences, selection, counts, columns, onSelect, onStar, onSeen }: { change: Change; depth?: number; tabStop: boolean; columns: CSSProperties } & Props) {
   const { t } = useTranslation();
-  const starred = project.starred.includes(change.path);
+  const starred = isStarred(change, project.starred);
   const byRule = !starred && isWatched(change, project, preferences);
   const opened = onSeen !== undefined && isOpened(project.seen, change);
   const lines = counts?.[change.path];
   const inTree = depth !== undefined;
   return <li className={`row ${opened ? 'is-opened' : ''}`} style={inTree ? indent(depth) : undefined}>
-    <IconButton tabIndex={-1} label={t(starred ? 'unwatch' : byRule ? 'watchedByRule' : 'watch')} className={`star ${starred ? 'is-on' : byRule ? 'is-rule' : ''}`} aria-pressed={starred} onClick={() => onStar(change.path)}><Star size={14} /></IconButton>
+    <IconButton tabIndex={-1} label={t(starred ? 'unwatch' : byRule ? 'watchedByRule' : 'watch')} className={`star ${starred ? 'is-on' : byRule ? 'is-rule' : ''}`} aria-pressed={starred} onClick={() => onStar(change)}><Star size={14} /></IconButton>
     <button type="button" className={`row-main ${nameClass(change)}`} tabIndex={tabStop ? 0 : -1} data-depth={depth} aria-current={selection?.path === change.path || undefined} onClick={() => onSelect(selectChange(change, project.seen))}>
       <FileName path={change.path} within={inTree ? splitPath(change.path).folder.slice(0, -1) : undefined} />{opened && <span className="sr-only">{t('opened')}</span>}
       <StatusTag {...change} />

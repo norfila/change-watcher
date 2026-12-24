@@ -32,7 +32,7 @@ const VIEWS = ['changes', 'recent', 'map', 'graph'] as const;
 interface Props {
   project: Project; preferences: Preferences; sinceLook: Loaded<Overview> | undefined; refresh: number; first: Target;
   pins: PinCheck[] | undefined; pinActions: PinActions; onPin: (draft: Draft) => void;
-  onRefresh: () => void; onStar: (path: string) => void; onRename: () => void; onRemove: () => void; onPreference: (change: Partial<Preferences>) => void; onResize: Resize;
+  onRefresh: () => void; onStar: (change: Change) => void; onRename: () => void; onRemove: () => void; onPreference: (change: Partial<Preferences>) => void; onResize: Resize;
   onOpened: (path: string, change: Change | undefined) => void; onForget: (path?: string) => void;
   onSeenAll: (overview: Overview) => void; onSeenFile: (overview: Overview, change: Change) => void;
 }

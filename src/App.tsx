@@ -25,7 +25,8 @@ import { useActivity } from './lib/useActivity.ts';
 import { useNews } from './lib/useNews.ts';
 import { useOverviews } from './lib/useOverviews.ts';
 import { needsLook, samePin, usePins } from './lib/usePins.ts';
-import { isWatched } from './lib/watched.ts';
+import { isWatched, moveStars, starMoves, toggleStar } from './lib/watched.ts';
+import type { Move } from './lib/watched.ts';
 
 interface Notice { text: string; error?: boolean; undo?: () => void }
 const none: Project[] = [];
@@ -109,15 +110,15 @@ export default function App() {
   }
 
   /** Shows the change at once and saves it afterwards, so that quick key presses build on each other. */
-  function setSeen(id: string, change: (seen: Seen) => Seen, text?: string) {
+  function setSeen(id: string, change: (seen: Seen) => Seen, text?: string, moves: Move[] = []) {
     const { current } = latest;
-    const before = current?.projects.find(p => p.id === id)?.seen;
-    if (!current || !before) return;
-    const seen = change(before);
-    setState({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, seen } : p) });
-    const undo = () => setSeen(id, now => ({ ...before, opened: { ...before.opened, ...now.opened } }));
+    const project = current?.projects.find(p => p.id === id);
+    if (!current || !project) return;
+    const before = project.seen, seen = change(before), starred = moveStars(project.starred, moves);
+    setState({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, seen, starred } : p) });
+    const undo = () => setSeen(id, now => ({ ...before, opened: { ...before.opened, ...now.opened } }), undefined, moves.map(({ from, to }) => ({ from: to, to: from })));
     if (text !== undefined) setNotice({ text, undo: () => { setNotice(null); undo(); } });
-    save(() => backend.setSeen(id, seen));
+    save(() => backend.setSeen(id, seen, moves.length ? starred : null));
   }
 
   /** Works like `setSeen`: shown at once, saved afterwards. */
@@ -180,14 +181,14 @@ export default function App() {
           onRename={() => setDialog('rename')} onRemove={() => setDialog('remove')}
           onResize={setPane}
           onPreference={change => save(() => backend.savePreferences({ ...latest.current!.preferences, ...change }))}
-          onStar={path => save(() => backend.setStarred(project.id, project.starred.includes(path) ? project.starred.filter(p => p !== path) : [...project.starred, path]))}
+          onStar={change => save(() => backend.setStarred(project.id, toggleStar(change, project.starred)))}
           onSeenAll={overview => {
             const watched = (change: Change) => isWatched(change, project, state.preferences);
             const { files, opened, unread } = receipt(project.seen, overview, watched);
             const text = files ? t('receipt.files', { count: files, opened, name: project.name, formatted: number(files) }) : t('markedAll', { name: project.name });
-            setSeen(project.id, seen => seenAll(seen, overview, Math.floor(Date.now() / 1000), watched), unread ? `${text} ${t('receipt.unread', { count: unread })}` : text);
+            setSeen(project.id, seen => seenAll(seen, overview, Math.floor(Date.now() / 1000), watched), unread ? `${text} ${t('receipt.unread', { count: unread })}` : text, starMoves(overview.changes, project.starred));
           }}
-          onSeenFile={(overview, change) => setSeen(project.id, seen => seenFile(seen, overview, change), t('markedFile', { name: splitPath(change.path).name }))}
+          onSeenFile={(overview, change) => setSeen(project.id, seen => seenFile(seen, overview, change), t('markedFile', { name: splitPath(change.path).name }), starMoves([change], project.starred))}
           onOpened={(path, change) => setSeen(project.id, seen => openedFile(seen, path, change))}
           onForget={path => setSeen(project.id, seen => forgetUnread(seen, path), t('unread.forgotten', { name: path === undefined ? t('unread.all') : splitPath(path).name }))} />
       : projects.length

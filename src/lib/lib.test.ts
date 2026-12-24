@@ -11,7 +11,7 @@ import { forgetUnread, openedFile, receipt, seenAll, seenFile, settled } from '.
 import { newEntries, plain, shortSubject, storiesOf } from './news.ts';
 import { drawGraph } from './graph.ts';
 import { foldersOf, treeRows } from './tree.ts';
-import { groupOf } from './watched.ts';
+import { groupOf, isStarred, moveStars, starMoves, toggleStar } from './watched.ts';
 import type { Change, Commit, FileChurn, LineCount, Overview, Row, Seen } from './types.ts';
 
 const commit = (id: string, time: number, ...paths: string[]): Commit => ({
@@ -111,6 +111,21 @@ test('a rule that is moved away stays watched until the move is seen', () => {
   assert.equal(group('_trash/Rules/a.md', null), 'routine');
   const gone = (path: string, brief: boolean) => groupOf({ path, oldPath: null, status: 'deleted', brief }, { starred: [] }, patterns);
   assert.deepEqual([gone('_trash/b.md', false), gone('_trash/b.md', true), gone('b.md', true)], ['deleted', 'routine', 'deleted']);
+});
+
+test('a star moves along with its file, and back', () => {
+  const moved = { path: 'new/a.md', oldPath: 'old/a.md' }, other = { path: 'b.md', oldPath: null };
+  const starred = ['x.md', 'old/a.md'];
+  assert.ok(isStarred(moved, starred) && !isStarred(other, starred));
+  const moves = starMoves([other, moved, { path: 'c.md', oldPath: 'd.md' }], starred);
+  assert.deepEqual(moves, [{ from: 'old/a.md', to: 'new/a.md' }]);
+  assert.deepEqual(moveStars(starred, moves), ['x.md', 'new/a.md']);
+  assert.deepEqual(moveStars(['x.md', 'new/a.md'], moves.map(({ from, to }) => ({ from: to, to: from }))), starred);
+  assert.deepEqual(starMoves([moved], [...starred, 'new/a.md']), [], 'it has a star of its own already');
+  // Two files that changed places.
+  const swap = starMoves([{ path: 'a', oldPath: 'b' }, { path: 'b', oldPath: 'a' }], ['a']);
+  assert.deepEqual(moveStars(['a'], swap), ['b']);
+  assert.deepEqual([toggleStar(moved, starred), toggleStar(other, starred)], [['x.md'], ['x.md', 'old/a.md', 'b.md']]);
 });
 
 const fresh: Seen = { at: 1, commit: 'old', files: {}, opened: {}, unread: {} };

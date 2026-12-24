@@ -14,7 +14,8 @@ export const backend = {
   renameProject: (id: string, name: string) => invoke<State>('rename_project', { id, name }),
   setNewsHidden: (id: string, hidden: boolean) => invoke<State>('set_news_hidden', { id, hidden }),
   removeProject: (id: string) => invoke<State>('remove_project', { id }),
-  setSeen: (id: string, seen: Seen) => invoke<State>('set_seen', { id, seen }),
+  /** `starred`: the stars, if some of them moved along with their files. */
+  setSeen: (id: string, seen: Seen, starred: string[] | null) => invoke<State>('set_seen', { id, seen, starred }),
   setStarred: (id: string, starred: string[]) => invoke<State>('set_starred', { id, starred }),
   setPins: (id: string, pins: Pin[]) => invoke<State>('set_pins', { id, pins }),
   /** One answer for each path. */

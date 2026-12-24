@@ -151,9 +151,15 @@ fn remove_project(app: App, id: String) -> Result<State> {
     change(&app, |state| state.projects.retain(|p| p.id != id))
 }
 
+/// Stars that move along with their files are saved in the same step.
 #[tauri::command(async)]
-fn set_seen(app: App, id: String, seen: Seen) -> Result<State> {
-    change_project(&app, &id, |project| project.seen = seen)
+fn set_seen(app: App, id: String, seen: Seen, starred: Option<Vec<String>>) -> Result<State> {
+    change_project(&app, &id, |project| {
+        project.seen = seen;
+        if let Some(starred) = starred {
+            project.starred = starred;
+        }
+    })
 }
 
 #[tauri::command(async)]
