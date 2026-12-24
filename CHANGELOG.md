@@ -4,6 +4,7 @@
 
 ### Changed
 - The app is now called Change Watcher; it was Repo Owl. On its first start it copies the settings of the earlier version and leaves the old file as it is.
+- The app has a new icon: binoculars instead of the owl.
 
 ## [0.1.0] - 2026-12-24
 

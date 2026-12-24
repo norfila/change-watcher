@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="1024" height="1024">
   <rect width="16" height="16" rx="3" fill="#14171F"/>
-  <path d="M1 1.5 Q4 4 8 4 Q12 4 15 1.5 V9 Q15 15 8 15 Q1 15 1 9 Z" fill="#4B62A0"/>
-  <circle cx="4.5" cy="8" r="3" fill="#F28B82"/>
-  <circle cx="11.5" cy="8" r="3" fill="#7ED6A0"/>
-  <rect x="4" y="7" width="1" height="2" fill="#3A100E"/>
-  <rect x="11" y="7" width="1" height="2" fill="#0B3019"/>
-  <path d="M7 11 H9 L8 13 Z" fill="#F2B84B" stroke="#F2B84B" stroke-width=".6" stroke-linejoin="round"/>
+  <path d="M3 2 H6.5 L8.5 10.5 H.5 Z M9.5 2 H13 L15.5 10.5 H7.5 Z" fill="#4B62A0"/>
+  <rect x="6" y="5" width="4" height="3" fill="#6E86C8"/>
+  <circle cx="4.5" cy="10.5" r="4" fill="#4B62A0"/>
+  <circle cx="11.5" cy="10.5" r="4" fill="#4B62A0"/>
+  <circle cx="4.5" cy="10.5" r="3" fill="#F28B82"/>
+  <circle cx="11.5" cy="10.5" r="3" fill="#7ED6A0"/>
+  <rect x="3" y="10" width="3" height="1" fill="#3A100E"/>
+  <path d="M10 10 H11 V9 H12 V10 H13 V11 H12 V12 H11 V11 H10 Z" fill="#0B3019"/>
 </svg>
