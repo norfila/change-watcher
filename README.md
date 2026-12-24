@@ -32,7 +32,7 @@ For 64-bit Windows, from the [Releases page](https://github.com/norfila/repo-owl
 - **Installer** (`-setup.exe`): installs for your user account only, without administrator rights.
 - **Portable** (`-portable.zip`): unpack it anywhere and start `Repo Owl.exe`. Settings are still kept in your user profile.
 
-The files are not signed, so Windows may warn before the first start. The app needs Microsoft's WebView2, which Windows 11 includes; the installer downloads it if it is missing.
+The files are not signed, so Windows may warn before the first start. The app needs Microsoft's WebView2, which Windows 11 includes; if it is missing, the app says where to get it.
 
 Built and tested on Windows only. The code is meant to run on macOS and Linux too, but neither has been built or tested yet.
 
