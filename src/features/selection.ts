@@ -6,7 +6,7 @@ export interface Selection {
   oldPath: string | null;
   origin:
     /** `unreadSince`: it was marked as seen at that time without ever being opened. */
-    | { kind: 'start'; base: string | null; undone: boolean; unreadSince: number | null }
+    | { kind: 'start'; base: string | null; undone: boolean; brief?: boolean; unreadSince: number | null }
     | { kind: 'commit'; id: string; subject: string }
     /** From the last version that has a pinned sentence. */
     | { kind: 'pin'; base: string; text: string }
@@ -22,7 +22,7 @@ export const selectUnread = (path: string, { base, oldPath, at }: Unread): Selec
 export function selectChange(change: Change, seen: Seen): Selection {
   const skipped = change.undone ? undefined : seen.unread[change.path];
   return skipped ? selectUnread(change.path, skipped)
-    : { path: change.path, oldPath: change.oldPath, origin: { kind: 'start', base: change.base, undone: change.undone, unreadSince: null } };
+    : { path: change.path, oldPath: change.oldPath, origin: { kind: 'start', base: change.base, undone: change.undone, brief: change.brief, unreadSince: null } };
 }
 
 export const selectOnBranch = ({ path, oldPath }: Change, name: string, here: string, { base, tip, split }: BranchWork): Selection =>

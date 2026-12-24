@@ -129,21 +129,25 @@ button.row-main:hover { background: var(--surface); }
 /* Right to left only moves the cut to the beginning; the text itself stands in a <bdi>. */
 .file-name .folder { min-width: 0; overflow: hidden; text-overflow: ellipsis; direction: rtl; color: var(--secondary); font-size: 12px; }
 .tag { padding: 0 7px; border-radius: 5px; background: var(--surface); color: var(--secondary); font-size: 12px; white-space: nowrap; }
-.tag.is-added, .tag.is-untracked { background: var(--added-bg); color: var(--added); }
-.tag.is-deleted, .tag.is-conflict { background: var(--removed-bg); color: var(--removed); }
+.tag.is-conflict { background: var(--removed-bg); color: var(--removed); }
 .tag.is-open { background: var(--amber-bg); color: var(--amber); }
+.letter { flex: none; width: 18px; color: var(--secondary); font-size: 12px; font-weight: 600; text-align: right; }
+.letter.is-A, .has-coloured-names .row-main.is-new .name { color: var(--added); }
+.letter.is-D, .letter.is-AD, .has-coloured-names .row-main.is-gone .name { color: var(--removed); }
 /* Not committed yet: small in the rows; the line above the list names it. */
 .open-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
 .row-main > .open-dot { box-sizing: content-box; border: 5px solid transparent; margin: -5px; background-clip: padding-box; }
 .line-counts { display: inline-flex; gap: 6px; color: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .line-counts .is-added { color: var(--added); }
 .line-counts .is-removed { color: var(--removed); }
-.list .line-counts { display: grid; grid-template-columns: minmax(34px, auto) minmax(24px, auto); text-align: right; }
-.cut-later { display: grid; color: var(--removed); }
+/* Plus under plus and minus under minus, however long the numbers are. */
+.list .line-counts { display: grid; grid-template-columns: calc(var(--added-room) * 1ch + 3px) calc(var(--removed-room) * 1ch + 3px); text-align: right; }
+.list .line-counts > span { overflow: hidden; }
 .list .row-main > .times:not(:empty) { min-width: 24px; text-align: right; }
-.list .row-main > .line-counts + .times { min-width: 24px; }
-@container files (max-width: 480px) { .group .row-main > .line-counts + .times { display: none; } }
-@container files (max-width: 340px) { .row-main > .line-counts + .times { display: none; } }
+.hides-zeros .line-counts .is-zero { display: none; }
+.hides-zeros .list .line-counts .is-zero { display: inline; visibility: hidden; }
+@container files (max-width: 480px) { .group .row-main > .times:has(+ .line-counts) { display: none; } }
+@container files (max-width: 340px) { .row-main > .times:has(+ .line-counts) { display: none; } }
 @container files (max-width: 280px) { .row-main > .tag { display: none; } }
 .times { color: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
 .tree .row, .folder-row { padding-left: calc(var(--depth) * 16px); }
@@ -156,7 +160,7 @@ button.row-main:hover { background: var(--surface); }
 .row:hover .star, .row:hover .tick, .row:focus-within .star, .row:focus-within .tick, .star.is-on, .star.is-rule { opacity: 1; }
 .star.is-on svg { fill: var(--amber); color: var(--amber); }
 .star.is-rule { color: var(--amber); }
-.row.is-opened .name { color: var(--secondary); }
+.app .row.is-opened .row-main .name { color: var(--secondary); }
 
 .recent-hint { margin: 2px 6px 0; color: var(--secondary); font-size: 13px; }
 .day { margin: 14px 6px 6px; font-size: 13px; font-weight: 600; color: var(--secondary); }

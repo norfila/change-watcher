@@ -76,7 +76,7 @@ impl RepoReader {
             _ => None,
         };
         let base = split.or(head);
-        let touched = self.touched_since(Some(tip), head)?;
+        let (touched, _) = self.touched_since(Some(tip), head)?;
         let changes = self.changes_between(self.tree(base)?.as_ref(), self.tree(Some(tip))?.as_ref())?;
         let changes = changes.into_iter().map(|delta| Change {
             uncommitted: false,
@@ -87,6 +87,7 @@ impl RepoReader {
             old_path: delta.old_path,
             status: delta.status,
             undone: false,
+            brief: false,
         });
         Ok(BranchWork {
             changes: changes.collect(),

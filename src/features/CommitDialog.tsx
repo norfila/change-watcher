@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight, X } from 'lucide-react';
 import { IconButton, Loading, Message } from '../components/Controls.tsx';
 import { Dialog } from '../components/Dialog.tsx';
-import { FileName, StatusTag } from '../components/FileName.tsx';
+import { FileName, StatusLetter, StatusTag } from '../components/FileName.tsx';
 import { backend } from '../lib/backend.ts';
 import { day, number, time } from '../lib/format.ts';
 import type { FileTouch } from '../lib/types.ts';
@@ -36,7 +36,7 @@ export function CommitDialog({ projectId, commit, subject, path, onClose }: { pr
 function CommitFile({ projectId, commit, file, first }: { projectId: string; commit: string; file: FileTouch; first: boolean }) {
   const [open, setOpen] = useState(first);
   return <li>
-    <button type="button" className="commit-file" aria-expanded={open} onClick={() => setOpen(!open)}><ChevronRight size={14} aria-hidden="true" /><FileName path={file.path} /><StatusTag status={file.status} /></button>
+    <button type="button" className="commit-file" aria-expanded={open} onClick={() => setOpen(!open)}><ChevronRight size={14} aria-hidden="true" /><FileName path={file.path} /><StatusTag {...file} /><StatusLetter {...file} /></button>
     {open && <CommitFileText {...{ projectId, commit, file }} />}
   </li>;
 }

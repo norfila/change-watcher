@@ -304,6 +304,67 @@ fn a_ticked_deletion_or_move_that_is_undone_comes_back() {
 }
 
 #[test]
+fn files_that_came_and_went_are_listed() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    let (write, remove) = (|name: &str, text: &str| fs::write(dir.join(name), text).unwrap(), |name: &str| fs::remove_file(dir.join(name)).unwrap());
+    git(dir, &["init", "-q", "-b", "main"]);
+    git(dir, &["config", "core.autocrlf", "false"]);
+    write("old.md", "was here before\n");
+    commit(dir, "first");
+    let reader = RepoReader::open(dir).unwrap();
+    let start = Start::Commit(reader.overview(&Start::Nothing, &HashMap::new()).unwrap().head.unwrap());
+    write("short.md", "one\n");
+    write("open.md", "a\nb\n");
+    write("before.md", "this file gets another name\nand keeps its text\n");
+    write("back.md", "came back\n");
+    commit(dir, "create");
+    write("short.md", "one\ntwo\n");
+    git(dir, &["mv", "before.md", "after.md"]);
+    remove("back.md");
+    commit(dir, "change");
+    remove("short.md");
+    remove("old.md");
+    write("back.md", "came back\n");
+    commit(dir, "delete");
+    remove("open.md");
+    write("never.md", "not in any commit\n");
+    remove("never.md");
+
+    let mut marks = HashMap::new();
+    let list = |marks: &HashMap<String, FileMark>| {
+        let overview = RepoReader::open(dir).unwrap().overview(&start, marks).unwrap();
+        let rows: Vec<_> = overview.changes.iter().map(|c| (c.path.clone(), c.status, c.brief, c.uncommitted, c.commits)).collect();
+        (rows, overview)
+    };
+    let (rows, overview) = list(&marks);
+    let brief: Vec<_> = rows.iter().filter(|row| row.2).cloned().collect();
+    assert_eq!(brief, [("open.md".into(), "deleted", true, true, 1), ("short.md".into(), "deleted", true, false, 3)]);
+    let mut others: Vec<_> = rows.iter().filter(|row| !row.2).map(|row| (row.0.as_str(), row.1)).collect();
+    others.sort_unstable();
+    assert_eq!(others, [("after.md", "added"), ("back.md", "added"), ("old.md", "deleted")]);
+
+    // The comparison and the numbers show the last text.
+    let since: Vec<_> = overview.changes.iter().filter(|c| c.brief).map(|c| Since { path: c.path.clone(), base: c.base.clone(), ..Since::default() }).collect();
+    let counts = reader.line_counts(&since);
+    assert_eq!((counts["short.md"].removed, counts["open.md"].removed), (2, 2));
+
+    // Ticked off, they are gone, also once the deletion is committed.
+    for change in overview.changes.iter().filter(|c| c.brief) {
+        marks.insert(change.path.clone(), FileMark { fingerprint: change.fingerprint.clone(), commit: overview.head.clone(), uncommitted: change.uncommitted });
+    }
+    let (rows, overview) = list(&marks);
+    assert!(rows.iter().all(|row| !row.2));
+    assert_eq!(overview.seen_open, ["open.md"]);
+    commit(dir, "delete the other");
+    assert!(list(&marks).0.iter().all(|row| !row.2));
+
+    // With a new start nothing is left of them.
+    let start = Start::Commit(overview.head.unwrap());
+    assert!(reader.overview(&start, &marks).unwrap().changes.iter().all(|c| !c.brief));
+}
+
+#[test]
 fn a_ticked_file_with_only_a_new_time_stays_quiet() {
     let mut t = Ticked::new("Rules/a.md", |dir| {
         weaken(dir);

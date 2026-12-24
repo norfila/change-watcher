@@ -7,7 +7,7 @@
   "added_one": "{{count}} project added.", "added_other": "{{count}} projects added.",
   "skipped": "Not added: {{list}}",
   "start": { "label": "Compare with", "seen": "Last seen, {{date}}", "never": "Never seen: last 7 days", "days_one": "Last 24 hours", "days_other": "Last {{count}} days" },
-  "lines": "{{added}} lines added, {{removed}} removed. A reworded line counts as both.", "cutLater": "Shown as new. Since it was created, lines were removed from it as well.",
+  "lines": "{{added}} lines added, {{removed}} removed. A reworded line counts as both.",
   "fileView": { "label": "Arrange files", "list": "As a list", "tree": "By folder", "fold": "Fold all folders", "unfold": "Unfold all folders" },
   "newFile": { "note_one": "This file is new since then, so all of it counts as added. It was changed {{count}} more time after it was created.", "note_other": "This file is new since then, so all of it counts as added. It was changed {{count}} more times after it was created.", "cut": "Lines were removed or reworded along the way.", "show": "Compare with its first version" },
   "resize": { "hint": "Drag to resize, double-click to reset", "sidebar": "Width of the sidebar", "list": "Width of the file list", "split": "Width of the file list", "watched": "Width of the watched files" },
@@ -23,7 +23,7 @@
   "watch": "Watch this file", "unwatch": "Stop watching this file", "watchedByRule": "Watched by a pattern in the settings",
   "tab": { "label": "Views", "changes": "Changes", "recent": "Recent work", "map": "Map", "graph": "Graph" },
   "group": { "watched": "Watched", "deleted": "Deleted", "other": "Other files", "routine": "Routine notes", "unread": "Marked, but never opened" },
-  "status": { "added": "new", "deleted": "deleted", "modified": "changed", "renamed": "moved", "untracked": "new", "conflict": "conflict" },
+  "status": { "deleted": "deleted", "conflict": "conflict" }, "letter": { "A": "Added", "D": "Deleted", "R": "Renamed or moved", "AD": "Created and deleted since then" },
   "times": "{{count}}×", "timesHint_one": "Changed in {{count}} commit", "timesHint_other": "Changed in {{count}} commits",
   "opened": "opened",
   "receipt": { "files_one": "{{name}}: {{formatted}} file marked as seen, {{opened}} opened.", "files_other": "{{name}}: {{formatted}} files marked as seen, {{opened}} of them opened.", "unread_one": "{{count}} watched file was never opened and stays listed at the bottom.", "unread_other": "{{count}} watched files were never opened and stay listed at the bottom." },
@@ -48,7 +48,7 @@
     "again": "Back and forth", "againHint": "New lines from this time that were replaced or removed again, in three or more commits. It can be a sign of trouble, or just polishing.", "againNone": "No such file here.", "againCount_one": "{{formatted}} line in {{commits}}", "againCount_other": "{{formatted}} lines in {{commits}}"
   },
   "compare": {
-    "pick": "Choose a file to see what changed.", "with": "Compare with", "now": "now", "before": "Before this commit", "after": "After this commit",
+    "brief": "Its last version", "briefNote": "This file was created and deleted since then. This is the last text it had in a commit.", "pick": "Choose a file to see what changed.", "with": "Compare with", "now": "now", "before": "Before this commit", "after": "After this commit",
     "layout": "Layout", "inline": "In one text", "split": "Side by side", "expand": "Hide the file list", "showList": "Show the file list",
     "start": "Start of the comparison", "seen": "Last seen", "unread": "Before it was marked", "step": "Change {{now}} of {{of}}", "nextChange": "Next change (F8)", "previousChange": "Previous change (Shift + F8)", "previous": "Previous version", "commit": "Only this commit: {{subject}}", "nothing": "Nothing (show the whole file)",
     "none": "Did not exist yet (new file)",
@@ -81,7 +81,7 @@
   "newsChoice": { "title": "Choose projects for News", "hint": "A project that isn't ticked stays in the list on the left, with its number.", "done": "Done", "hidden": "Hidden from News" },
   "remove": { "action": "Remove from the list", "title": "Remove {{name}} from the list?", "text": "The app forgets what you have seen there. The folder itself is not touched.", "confirm": "Remove" },
   "prefs": {
-    "language": "Language", "theme": "Appearance", "system": "Same as the system", "light": "Light", "dark": "Dark",
+    "lists": "File lists", "colorNames": "Colour the names of added and deleted files", "hideZeros": "Leave out +0 and −0", "language": "Language", "theme": "Appearance", "system": "Same as the system", "light": "Light", "dark": "Dark",
     "watched": "Watched files", "watchedHint": "Changes to these files are always at the top, in every project. One pattern per line: Rules/ is a folder, AGENTS.md a file name, * any text.",
     "routine": "Routine notes", "routineHint": "Files that change all the time, or that you don't need to check. “Changes” folds them together, the map can hide them, and the patterns for watched files skip them.",
     "reports": "Reports", "reportsHint": "Files in which agents write down what they did. New text in them is shown in the news.",

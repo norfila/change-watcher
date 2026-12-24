@@ -135,13 +135,13 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
             : !work.data ? <Loading />
             : <><BranchNote branch={branch.name} here={here} work={work.data} onBack={() => showBranch('')} />
               {/* What was seen or skipped belongs to the folder, not to this branch. */}
-              {work.data.changes.length > 0 && <ChangesView key={branch.id} {...{ project: { ...project, seen: { ...project.seen, unread: {} } }, preferences, selection, onStar, filter }} removed={null} counts={counts.data} onView={files => onPreference({ files })} overview={work.data} onFilter={setFilter}
+              {work.data.changes.length > 0 && <ChangesView key={branch.id} {...{ project: { ...project, seen: { ...project.seen, unread: {} } }, preferences, selection, onStar, filter }} counts={counts.data} onView={files => onPreference({ files })} overview={work.data} onFilter={setFilter}
                 onSelect={({ path }) => setSelection(onBranch(path))} />}</>
           : view === 'changes'
           ? overview.error ? <Message tone="error">{t(`error.${overview.error}`)}</Message>
             : !data ? <Loading />
             : <>{data.startLost && <Message tone="note">{t('startLost')}</Message>}
-              <ChangesView {...{ project, preferences, selection, onStar, filter }} removed={removed.data} counts={counts.data} onView={files => onPreference({ files })} overview={data} onFilter={setFilter} onSelect={setSelection}
+              <ChangesView {...{ project, preferences, selection, onStar, filter }} counts={counts.data} onView={files => onPreference({ files })} overview={data} onFilter={setFilter} onSelect={setSelection}
                 onSeen={sinceSeen ? change => leave(change.path, () => onSeenFile(data, change)) : undefined}
                 onForget={sinceSeen ? path => path === undefined ? onForget() : leave(path, () => onForget(path)) : undefined} /></>
           : view === 'graph' ? <GraphView projectId={project.id} refresh={refresh} uncommitted={data?.uncommitted ?? 0} lastLook={project.seen.commit} />

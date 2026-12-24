@@ -25,6 +25,10 @@ pub struct Preferences {
     pub commit_names: bool,
     /// Whether the strip with all changes of a file is open above its comparison.
     pub file_life: bool,
+    /// Whether the names of added and deleted files are coloured in the list of changes.
+    pub color_names: bool,
+    /// Whether "+0" and "−0" are left out.
+    pub hide_zeros: bool,
     pub watched: Vec<String>,
     pub routine: Vec<String>,
     /// Files in which agents report; their new text is part of the news.
@@ -43,6 +47,8 @@ impl Default for Preferences {
             files: "list".into(),
             commit_names: false,
             file_life: false,
+            color_names: true,
+            hide_zeros: true,
             watched: list(&["Rules/", "Skills/", "AGENTS.md", "CLAUDE.md"]),
             routine: list(&["HANDOVER.md", "BACKLOG.md", "DECISIONS.md", "_trash/", "*.lock", "package-lock.json"]),
             reports: list(&["HANDOVER.md", "DECISIONS.md"]),

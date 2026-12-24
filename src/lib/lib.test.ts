@@ -50,7 +50,7 @@ test('unchanged lines fold and nothing gets lost', () => {
 });
 
 test('marking as seen keeps what was ticked off and remembers uncommitted files', () => {
-  const change = (path: string, uncommitted: boolean): Change => ({ path, uncommitted, fingerprint: `new ${path}`, oldPath: null, status: 'modified', commits: 1, base: 'old', undone: false });
+  const change = (path: string, uncommitted: boolean): Change => ({ path, uncommitted, fingerprint: `new ${path}`, oldPath: null, status: 'modified', commits: 1, base: 'old', undone: false, brief: false });
   const overview: Overview = { branch: 'main', head: 'head', base: 'old', startLost: false, commits: 1, uncommitted: 2, changes: [change('open.md', true), change('done.md', false)], seenOpen: ['ticked.md'] };
   const mark = (fingerprint: string) => ({ fingerprint, commit: 'old', uncommitted: false });
   const seen = { at: null, commit: null, files: { 'ticked.md': mark('t'), 'committed.md': mark('c'), 'done.md': mark('earlier') }, opened: {}, unread: {} };
@@ -104,15 +104,17 @@ test('the graph splits at a branch and joins at a merge', () => {
 
 test('a rule that is moved away stays watched until the move is seen', () => {
   const patterns = { watched: ['Rules/'], routine: ['_trash/'] };
-  const group = (path: string, oldPath: string | null, starred: string[] = []) => groupOf({ path, oldPath, status: oldPath ? 'renamed' : 'modified' }, { starred }, patterns);
+  const group = (path: string, oldPath: string | null, starred: string[] = []) => groupOf({ path, oldPath, status: oldPath ? 'renamed' : 'modified', brief: false }, { starred }, patterns);
   assert.equal(group('_trash/Rules/a.md', 'Rules/a.md'), 'watched');
   assert.equal(group('_trash/b.md', 'b.md', ['b.md']), 'watched');
   assert.equal(group('_trash/b.md', 'b.md'), 'routine');
   assert.equal(group('_trash/Rules/a.md', null), 'routine');
+  const gone = (path: string, brief: boolean) => groupOf({ path, oldPath: null, status: 'deleted', brief }, { starred: [] }, patterns);
+  assert.deepEqual([gone('_trash/b.md', false), gone('_trash/b.md', true), gone('b.md', true)], ['deleted', 'routine', 'deleted']);
 });
 
 const fresh: Seen = { at: 1, commit: 'old', files: {}, opened: {}, unread: {} };
-const changed = (path: string, more: Partial<Change> = {}): Change => ({ path, oldPath: null, status: 'modified', uncommitted: false, commits: 1, base: 'old', fingerprint: `1 ${path}`, undone: false, ...more });
+const changed = (path: string, more: Partial<Change> = {}): Change => ({ path, oldPath: null, status: 'modified', uncommitted: false, commits: 1, base: 'old', fingerprint: `1 ${path}`, undone: false, brief: false, ...more });
 const overviewOf = (...changes: Change[]): Overview => ({ branch: 'main', head: 'head', base: 'old', startLost: false, commits: 1, uncommitted: 0, changes, seenOpen: [] });
 const isRule = (change: Change) => change.path.startsWith('Rules/');
 

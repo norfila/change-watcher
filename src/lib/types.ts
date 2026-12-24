@@ -1,6 +1,6 @@
 export type Layout = 'inline' | 'split';
 export type FileView = 'list' | 'tree';
-export interface Preferences { language: string; theme: string; layout: Layout; files: FileView; commitNames: boolean; fileLife: boolean; watched: string[]; routine: string[]; reports: string[]; panes: Panes }
+export interface Preferences { language: string; theme: string; layout: Layout; files: FileView; commitNames: boolean; fileLife: boolean; colorNames: boolean; hideZeros: boolean; watched: string[]; routine: string[]; reports: string[]; panes: Panes }
 /** Widths the user has chosen, in pixels. */
 export type Panes = Partial<Record<'sidebar' | 'list' | 'split' | 'watched', number>>;
 export interface FileMark { fingerprint: string; commit: string | null; uncommitted: boolean }
@@ -25,6 +25,8 @@ export interface Change {
   commits: number; base: string | null; fingerprint: string;
   /** Ticked off, and since then set back to how it was at the start. */
   undone: boolean;
+  /** Created and deleted since the start; `base` is then the last commit that had the file. */
+  brief: boolean;
 }
 export interface Overview {
   branch: string | null; head: string | null; base: string | null; startLost: boolean;

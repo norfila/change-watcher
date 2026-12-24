@@ -158,7 +158,7 @@ export default function App() {
   const fileMenu = useFileMenu(error => setNotice({ text: t(`error.${errorCode(error)}`), error: true }));
 
   if (!state) return <div className="center">{notice ? <Message tone="error">{notice.text}</Message> : <Loading />}</div>;
-  return <div className="app" style={paneStyle(state.preferences.panes, 'sidebar')} onContextMenu={fileMenu.onContextMenu}>
+  return <div className={`app ${state.preferences.colorNames ? 'has-coloured-names' : ''} ${state.preferences.hideZeros ? 'hides-zeros' : ''}`} style={paneStyle(state.preferences.panes, 'sidebar')} onContextMenu={fileMenu.onContextMenu}>
     <aside className="sidebar">
       <nav aria-label={t('projects')}>
         <button type="button" className="nav" aria-current={!project || undefined} onClick={() => setOpen({ id: null, first: {} })}><Newspaper size={16} aria-hidden="true" /><span>{t('news.title')}</span></button>

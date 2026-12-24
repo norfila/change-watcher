@@ -7,7 +7,7 @@
   "added_one": "{{count}} Projekt hinzugefügt.", "added_other": "{{count}} Projekte hinzugefügt.",
   "skipped": "Nicht hinzugefügt: {{list}}",
   "start": { "label": "Vergleichen mit", "seen": "Zuletzt gesehen, {{date}}", "never": "Noch nie gesehen: letzte 7 Tage", "days_one": "Letzte 24 Stunden", "days_other": "Letzte {{count}} Tage" },
-  "lines": "{{added}} Zeilen hinzugefügt, {{removed}} entfernt. Eine umformulierte Zeile zählt als beides.", "cutLater": "Wird als neu gezeigt. Seit dem Anlegen wurden darin auch Zeilen entfernt.",
+  "lines": "{{added}} Zeilen hinzugefügt, {{removed}} entfernt. Eine umformulierte Zeile zählt als beides.",
   "fileView": { "label": "Dateien anordnen", "list": "Als Liste", "tree": "Nach Ordnern", "fold": "Alle Ordner zuklappen", "unfold": "Alle Ordner aufklappen" },
   "newFile": { "note_one": "Diese Datei ist seitdem neu, darum zählt alles darin als hinzugefügt. Nach dem Anlegen wurde sie noch {{count}}-mal geändert.", "note_other": "Diese Datei ist seitdem neu, darum zählt alles darin als hinzugefügt. Nach dem Anlegen wurde sie noch {{count}}-mal geändert.", "cut": "Dabei wurden auch Zeilen entfernt oder umformuliert.", "show": "Mit der ersten Version vergleichen" },
   "resize": { "hint": "Ziehen ändert die Breite, Doppelklick setzt sie zurück", "sidebar": "Breite der Seitenleiste", "list": "Breite der Dateiliste", "split": "Breite der Dateiliste", "watched": "Breite der beobachteten Dateien" },
@@ -23,7 +23,7 @@
   "watch": "Diese Datei beobachten", "unwatch": "Diese Datei nicht mehr beobachten", "watchedByRule": "Durch ein Muster in den Einstellungen beobachtet",
   "tab": { "label": "Ansichten", "changes": "Änderungen", "recent": "Letzte Arbeiten", "map": "Karte", "graph": "Graph" },
   "group": { "watched": "Beobachtet", "deleted": "Gelöscht", "other": "Andere Dateien", "routine": "Routine-Notizen", "unread": "Markiert, aber nie geöffnet" },
-  "status": { "added": "neu", "deleted": "gelöscht", "modified": "geändert", "renamed": "verschoben", "untracked": "neu", "conflict": "Konflikt" },
+  "status": { "deleted": "gelöscht", "conflict": "Konflikt" }, "letter": { "A": "Hinzugefügt", "D": "Gelöscht", "R": "Umbenannt oder verschoben", "AD": "Seitdem angelegt und wieder gelöscht" },
   "times": "{{count}}×", "timesHint_one": "In {{count}} Commit geändert", "timesHint_other": "In {{count}} Commits geändert",
   "opened": "geöffnet",
   "receipt": { "files_one": "{{name}}: {{formatted}} Datei als gesehen markiert, {{opened}} geöffnet.", "files_other": "{{name}}: {{formatted}} Dateien als gesehen markiert, {{opened}} davon geöffnet.", "unread_one": "{{count}} beobachtete Datei wurde nie geöffnet und bleibt unten aufgelistet.", "unread_other": "{{count}} beobachtete Dateien wurden nie geöffnet und bleiben unten aufgelistet." },
@@ -48,7 +48,7 @@
     "again": "Hin und her", "againHint": "Neue Zeilen aus dieser Zeit, die wieder ersetzt oder entfernt wurden, in drei oder mehr Commits. Das kann auf ein Problem hinweisen oder nur Feinschliff sein.", "againNone": "Hier gibt es keine solche Datei.", "againCount_one": "{{formatted}} Zeile in {{commits}}", "againCount_other": "{{formatted}} Zeilen in {{commits}}"
   },
   "compare": {
-    "pick": "Wähle eine Datei, um zu sehen, was sich geändert hat.", "with": "Vergleichen mit", "now": "jetzt", "before": "Vor diesem Commit", "after": "Nach diesem Commit",
+    "brief": "Ihre letzte Version", "briefNote": "Diese Datei wurde seitdem angelegt und wieder gelöscht. Das ist der letzte Text, den sie in einem Commit hatte.", "pick": "Wähle eine Datei, um zu sehen, was sich geändert hat.", "with": "Vergleichen mit", "now": "jetzt", "before": "Vor diesem Commit", "after": "Nach diesem Commit",
     "layout": "Aufteilung", "inline": "In einem Text", "split": "Nebeneinander", "expand": "Dateiliste ausblenden", "showList": "Dateiliste einblenden",
     "start": "Beginn des Vergleichs", "seen": "Zuletzt gesehen", "unread": "Vor dem Markieren", "step": "Änderung {{now}} von {{of}}", "nextChange": "Nächste Änderung (F8)", "previousChange": "Vorherige Änderung (Umschalt + F8)", "previous": "Vorherige Version", "commit": "Nur dieser Commit: {{subject}}", "nothing": "Nichts (ganze Datei zeigen)",
     "none": "Noch nicht vorhanden (neue Datei)",
@@ -81,7 +81,7 @@
   "newsChoice": { "title": "Projekte für Neuigkeiten wählen", "hint": "Ein Projekt ohne Haken bleibt mit seiner Zahl in der Liste links.", "done": "Fertig", "hidden": "In Neuigkeiten ausgeblendet" },
   "remove": { "action": "Aus der Liste entfernen", "title": "{{name}} aus der Liste entfernen?", "text": "Die App vergisst, was du dort gesehen hast. Der Ordner selbst bleibt unberührt.", "confirm": "Entfernen" },
   "prefs": {
-    "language": "Sprache", "theme": "Darstellung", "system": "Wie das System", "light": "Hell", "dark": "Dunkel",
+    "lists": "Dateilisten", "colorNames": "Namen neuer und gelöschter Dateien einfärben", "hideZeros": "+0 und −0 weglassen", "language": "Sprache", "theme": "Darstellung", "system": "Wie das System", "light": "Hell", "dark": "Dunkel",
     "watched": "Beobachtete Dateien", "watchedHint": "Änderungen an diesen Dateien stehen in jedem Projekt immer oben. Ein Muster pro Zeile: Rules/ ist ein Ordner, AGENTS.md ein Dateiname, * beliebiger Text.",
     "routine": "Routine-Notizen", "routineHint": "Dateien, die sich ständig ändern oder die du nicht prüfen musst. Unter „Änderungen“ sind sie zusammengeklappt, auf der Karte lassen sie sich ausblenden, und die Muster für beobachtete Dateien überspringen sie.",
     "reports": "Berichte", "reportsHint": "Dateien, in denen Agenten festhalten, was sie getan haben. Neuer Text darin steht in den Neuigkeiten.",

@@ -7,6 +7,9 @@ use std::collections::{HashMap, HashSet};
 /// Commits counted per file; beyond this the numbers are a lower bound.
 pub(crate) const COMMIT_LIMIT: usize = 3000;
 
+/// What the newest commit did to a file, by its name.
+pub(crate) type Last = HashMap<String, (Oid, &'static str)>;
+
 /// A single file the user has ticked off.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -43,6 +46,8 @@ pub struct Change {
     pub fingerprint: String,
     /// Ticked off, and since then set back to how it was at the start.
     pub undone: bool,
+    /// Created and deleted since the start. `base` is then the last commit that had the file.
+    pub brief: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -65,8 +70,10 @@ impl RepoReader {
         let head = self.head()?;
         let (base, start_lost) = self.base(head, start)?;
 
-        let touched = self.touched_since(head, base)?;
-        let open: HashSet<String> = self.changes_to_disk(head)?.into_iter().map(|d| d.path).collect();
+        let (touched, last) = self.touched_since(head, base)?;
+        let uncommitted = self.changes_to_disk(head)?;
+        let open_gone: HashSet<String> = uncommitted.iter().filter(|d| d.status == "deleted").map(|d| d.path.clone()).collect();
+        let open: HashSet<String> = uncommitted.into_iter().map(|d| d.path).collect();
         let mut later: HashMap<Oid, HashSet<Oid>> = HashMap::new();
         let mut changes = Vec::new();
         let mut seen_open = Vec::new();
@@ -106,8 +113,34 @@ impl RepoReader {
                 old_path: delta.old_path,
                 status: delta.status,
                 undone: undone.is_some(),
+                brief: false,
             });
         }
+        let listed: HashSet<&str> = changes.iter().map(|c| c.path.as_str()).collect();
+        let mut brief = Vec::new();
+        for (path, commit) in self.brief(&touched, &last, &open_gone, base, head)? {
+            if listed.contains(path.as_str()) {
+                continue;
+            }
+            if marks.get(path).is_some_and(|m| m.fingerprint == MISSING) {
+                if open.contains(path) {
+                    seen_open.push(path.clone());
+                }
+                continue;
+            }
+            brief.push(Change {
+                path: path.clone(),
+                old_path: None,
+                status: "deleted",
+                uncommitted: open.contains(path),
+                commits: touched[path].len(),
+                base: Some(commit.to_string()),
+                fingerprint: MISSING.into(),
+                undone: false,
+                brief: true,
+            });
+        }
+        changes.append(&mut brief);
         Ok(Overview {
             branch: self.branch(),
             head: head.map(|id| id.to_string()),
@@ -130,6 +163,33 @@ impl RepoReader {
                 None => (self.commit_before(head, 7)?, true),
             },
         })
+    }
+
+    /// Files that came and went since the start, each with the last commit that had it. A
+    /// comparison with the start can't contain them, because they are missing on both sides.
+    fn brief<'t>(
+        &self,
+        touched: &'t HashMap<String, Vec<Oid>>,
+        last: &Last,
+        open_gone: &HashSet<String>,
+        base: Option<Oid>,
+        head: Option<Oid>,
+    ) -> Result<Vec<(&'t String, Oid)>> {
+        let mut found = Vec::new();
+        for path in touched.keys() {
+            let had_it = match last.get(path) {
+                _ if open_gone.contains(path) => head,
+                Some((id, "deleted")) => self.repo.find_commit(*id)?.parent_id(0).ok(),
+                // Still there, or it has another name by now.
+                _ => None,
+            };
+            let Some(had_it) = had_it else { continue };
+            if self.fingerprint(path) == MISSING && !base.map_or(Ok(false), |base| self.has_file(base, path))? {
+                found.push((path, had_it));
+            }
+        }
+        found.sort_unstable();
+        Ok(found)
     }
 
     /// Files that were ticked off and changed again, but are back to how they were at the
@@ -196,14 +256,21 @@ impl RepoReader {
         Ok(walk.take(COMMIT_LIMIT).collect::<std::result::Result<_, _>>()?)
     }
 
-    pub(crate) fn touched_since(&self, head: Option<Oid>, base: Option<Oid>) -> Result<HashMap<String, Vec<Oid>>> {
+    /// The commits that touched each file, newest first, and what the newest one did to every
+    /// name; a name that was given up by a move counts as "renamed".
+    pub(crate) fn touched_since(&self, head: Option<Oid>, base: Option<Oid>) -> Result<(HashMap<String, Vec<Oid>>, Last)> {
         let mut touched: HashMap<String, Vec<Oid>> = HashMap::new();
+        let mut last = Last::new();
         for id in self.commit_ids(head, base)? {
             for delta in self.commit_changes(id)? {
+                if let Some(old) = delta.old_path {
+                    last.entry(old).or_insert((id, "renamed"));
+                }
+                last.entry(delta.path.clone()).or_insert((id, delta.status));
                 touched.entry(delta.path).or_default().push(id);
             }
         }
-        Ok(touched)
+        Ok((touched, last))
     }
 }
 

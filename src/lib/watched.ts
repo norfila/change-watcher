@@ -13,8 +13,10 @@ export const isWatchedPath = (path: string, project: Pick<Project, 'starred'>, p
 export const isWatched = ({ path, oldPath }: Moved, project: Pick<Project, 'starred'>, patterns: Patterns) =>
   isWatchedPath(path, project, patterns) || (oldPath !== null && isWatchedPath(oldPath, project, patterns));
 
-export function groupOf(change: Moved & Pick<Change, 'status'>, project: Pick<Project, 'starred'>, patterns: Patterns): Group {
+export function groupOf(change: Moved & Pick<Change, 'status' | 'brief'>, project: Pick<Project, 'starred'>, patterns: Patterns): Group {
   if (isWatched(change, project, patterns)) return 'watched';
-  if (change.status === 'deleted') return 'deleted';
-  return matchesAny(patterns.routine, change.path) ? 'routine' : 'other';
+  const routine = matchesAny(patterns.routine, change.path);
+  // A routine note that came and went is no loss.
+  if (change.status === 'deleted' && !(change.brief && routine)) return 'deleted';
+  return routine ? 'routine' : 'other';
 }

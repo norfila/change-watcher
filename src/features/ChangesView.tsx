@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronRight, ChevronsDownUp, ChevronsUpDown, FolderTree, List, Scissors, Search, Star } from 'lucide-react';
+import { Check, ChevronRight, ChevronsDownUp, ChevronsUpDown, FolderTree, List, Search, Star } from 'lucide-react';
 import { Button, IconButton, Message, Segmented } from '../components/Controls.tsx';
-import { FileName, StatusTag } from '../components/FileName.tsx';
+import { FileName, StatusLetter, StatusTag, nameClass } from '../components/FileName.tsx';
 import { LineCounts } from '../components/LineCounts.tsx';
-import { dateTime, splitPath } from '../lib/format.ts';
+import { dateTime, number, splitPath } from '../lib/format.ts';
 import { isOpened } from '../lib/seen.ts';
 import { foldersOf, treeRows } from '../lib/tree.ts';
 import type { Change, FileView, LineCount, Overview, Preferences, Project, Unread } from '../lib/types.ts';
@@ -19,10 +19,17 @@ const ROWS_AT_ONCE = 200;
 const FEW_FILES = 50;
 type Section = Group | 'unread';
 
+/** How many characters the longest number needs. A column with nothing but hidden zeros needs no room. */
+function columnsFor(counts: Record<string, LineCount> | null, hideZeros: boolean) {
+  const room = (side: keyof LineCount) => {
+    const most = Object.values(counts ?? {}).reduce((max, lines) => Math.max(max, lines[side]), 0);
+    return most || !hideZeros ? number(most).length + 1 : 0;
+  };
+  return { '--added-room': room('added'), '--removed-room': room('removed') } as CSSProperties;
+}
+
 interface Props {
   project: Project; preferences: Preferences; overview: Pick<Overview, 'changes'>; selection: Selection | null;
-  /** Lines removed or rewritten along the way, by file; `null` until they are counted. */
-  removed: Record<string, number> | null;
   /** What the comparison of a file shows as added and removed; `null` until it is counted. */
   counts: Record<string, LineCount> | null;
   onView: (view: FileView) => void;
@@ -33,9 +40,11 @@ interface Props {
   onForget?: (path?: string) => void;
 }
 
-export function ChangesView(props: Props) {
+export function ChangesView(given: Props) {
   const { t } = useTranslation();
-  const { project, preferences, overview, selection, filter, onFilter, onForget, onView } = props;
+  const { project, preferences, overview, selection, filter, onFilter, onForget, onView, counts } = given;
+  const columns = useMemo(() => columnsFor(counts, preferences.hideZeros), [counts, preferences.hideZeros]);
+  const props = { ...given, columns };
   const byFolder = preferences.files === 'tree';
   const [folded, setFolded] = useState<Partial<Record<Section, boolean>>>({ routine: true, unread: true });
   const [limits, setLimits] = useState<Partial<Record<Section, number>>>({});
@@ -69,7 +78,7 @@ export function ChangesView(props: Props) {
   const limitOf = (name: Section) => limits[name] ?? ROWS_AT_ONCE;
   const onScreen = (name: Section, paths: string[]) => folded[name] ? [] : paths.slice(0, limitOf(name));
   const names = Object.keys(groups) as Group[];
-  for (const name of names) groups[name].sort((a, b) => b.commits - a.commits || a.path.localeCompare(b.path));
+  for (const name of names) groups[name].sort((a, b) => Number(a.brief) - Number(b.brief) || b.commits - a.commits || a.path.localeCompare(b.path));
   const matches = names.flatMap(name => groups[name]);
   const tree = byFolder ? treeRows(matches, isOpen) : [];
   const treeShown = tree.slice(0, limitOf('other'));
@@ -110,24 +119,23 @@ export function ChangesView(props: Props) {
 
 const indent = (depth: number) => ({ '--depth': depth }) as CSSProperties;
 
-function ChangeRow({ change, depth, tabStop, project, preferences, selection, removed, counts, onSelect, onStar, onSeen }: { change: Change; depth?: number; tabStop: boolean } & Props) {
+function ChangeRow({ change, depth, tabStop, project, preferences, selection, counts, columns, onSelect, onStar, onSeen }: { change: Change; depth?: number; tabStop: boolean; columns: CSSProperties } & Props) {
   const { t } = useTranslation();
   const starred = project.starred.includes(change.path);
   const byRule = !starred && isWatched(change, project, preferences);
   const opened = onSeen !== undefined && isOpened(project.seen, change);
   const lines = counts?.[change.path];
-  // All of a new file counts as added; without a sign nobody would look for what is gone from it.
-  const cutLater = (change.status === 'added' || change.status === 'untracked') && lines?.removed === 0 && (removed?.[change.path] ?? 0) > 0;
   const inTree = depth !== undefined;
   return <li className={`row ${opened ? 'is-opened' : ''}`} style={inTree ? indent(depth) : undefined}>
     <IconButton tabIndex={-1} label={t(starred ? 'unwatch' : byRule ? 'watchedByRule' : 'watch')} className={`star ${starred ? 'is-on' : byRule ? 'is-rule' : ''}`} aria-pressed={starred} onClick={() => onStar(change.path)}><Star size={14} /></IconButton>
-    <button type="button" className="row-main" tabIndex={tabStop ? 0 : -1} data-depth={depth} aria-current={selection?.path === change.path || undefined} onClick={() => onSelect(selectChange(change, project.seen))}>
+    <button type="button" className={`row-main ${nameClass(change)}`} tabIndex={tabStop ? 0 : -1} data-depth={depth} aria-current={selection?.path === change.path || undefined} onClick={() => onSelect(selectChange(change, project.seen))}>
       <FileName path={change.path} within={inTree ? splitPath(change.path).folder.slice(0, -1) : undefined} />{opened && <span className="sr-only">{t('opened')}</span>}
-      <StatusTag status={change.status} undone={change.undone} />
-      {cutLater && <span className="cut-later" role="img" aria-label={t('cutLater')} title={t('cutLater')}><Scissors size={13} aria-hidden="true" /></span>}
+      <StatusTag {...change} />
       {change.uncommitted && <span className="open-dot" role="img" aria-label={t('news.uncommitted')} title={t('news.uncommitted')} />}
-      {lines && lines.added + lines.removed > 0 && <LineCounts {...lines} />}
       <span className="times" title={change.commits > 1 ? t('timesHint', { count: change.commits }) : undefined}>{change.commits > 1 && t('times', { count: change.commits })}</span>
+      {/* The empty place keeps the columns in line. */}
+      {lines && lines.added + lines.removed > 0 ? <LineCounts {...lines} style={columns} /> : counts && <span className="line-counts" style={columns} />}
+      <StatusLetter {...change} />
     </button>
     {onSeen && <IconButton tabIndex={-1} label={t('markFile')} className="tick" onClick={() => onSeen(change)}><Check size={15} /></IconButton>}
   </li>;

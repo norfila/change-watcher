@@ -5,7 +5,7 @@ import { ChevronRight, FileText, RefreshCw, SlidersHorizontal, Star } from 'luci
 import { Button, IconButton, Message } from '../components/Controls.tsx';
 import { Splitter, paneStyle } from '../components/Splitter.tsx';
 import type { Resize } from '../components/Splitter.tsx';
-import { FileName, StatusTag } from '../components/FileName.tsx';
+import { FileName, StatusLetter, StatusTag } from '../components/FileName.tsx';
 import { dateTime, dayTitle, number, splitPath, time } from '../lib/format.ts';
 import { shortSubject, storiesOf } from '../lib/news.ts';
 import type { Entry, Story } from '../lib/news.ts';
@@ -134,7 +134,7 @@ function StoryCard({ project, story, reports, watched, onOpen }: Item & { onOpen
     </Part>
     {watched.length > 0 && <Part label={t('news.watched')}>
       <ul className="part-files">{files.map(change => <li key={change.path} className="row"><button type="button" className="row-main" onClick={() => onOpen(project.id, { selection: selectChange(change, project.seen) })}>
-        <Star size={13} aria-hidden="true" /><FileName path={change.path} /><StatusTag status={change.status} undone={change.undone} /></button></li>)}</ul>
+        <Star size={13} aria-hidden="true" /><FileName path={change.path} /><StatusTag {...change} /><StatusLetter {...change} /></button></li>)}</ul>
       {watched.length > files.length && <button type="button" className="link" onClick={() => setAllFiles(true)}>{t('showMore', { count: watched.length - files.length })}</button>}
     </Part>}
     {reports.map(report => <ReportText key={report.change.path} {...{ project, report, onOpen }} />)}
@@ -195,7 +195,7 @@ function WatchedFiles({ projects, overviews, preferences, onOpen }: Pick<Props, 
       <h3>{project.name}</h3>
       <p className="facts"><span>{project.seen.at ? t('start.seen', { date: dateTime(project.seen.at) }) : t('start.never')}</span>{skipped > 0 && <span>{t('summary.unread', { count: skipped })}</span>}</p>
       <ul>{first(files, FILES_SHOWN).map(change => <li key={change.path} className="row"><button type="button" className="row-main" data-stop onClick={() => onOpen(project.id, { selection: selectChange(change, project.seen) })}>
-        <FileName path={change.path} /><StatusTag status={change.status} undone={change.undone} /></button></li>)}</ul>
+        <FileName path={change.path} /><StatusTag {...change} /><StatusLetter {...change} /></button></li>)}</ul>
       {files.length > first(files, FILES_SHOWN).length && <button type="button" className="link" onClick={() => onOpen(project.id)}>{t('showMore', { count: files.length - FILES_SHOWN })}</button>}
     </section>)}
     {unwatched.length > 0 && <p className="watched-none">{t('news.unwatched', { list: unwatched.map(({ project, changed }) => `${project.name} (${number(changed)})`).join(', ') })}</p>}

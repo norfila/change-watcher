@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { Button, IconButton } from '../components/Controls.tsx';
+import { Button, Checkbox, IconButton } from '../components/Controls.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 import { Select } from '../components/Select.tsx';
 import { languages } from '../i18n/index.ts';
@@ -13,6 +13,8 @@ export function SettingsDialog({ preferences, onSave, onClose }: { preferences: 
   const { t } = useTranslation();
   const [language, setLanguage] = useState(preferences.language);
   const [theme, setTheme] = useState(preferences.theme);
+  const [colorNames, setColorNames] = useState(preferences.colorNames);
+  const [hideZeros, setHideZeros] = useState(preferences.hideZeros);
   const [watched, setWatched] = useState(preferences.watched.join('\n'));
   const [routine, setRoutine] = useState(preferences.routine.join('\n'));
   const [reports, setReports] = useState(preferences.reports.join('\n'));
@@ -23,11 +25,14 @@ export function SettingsDialog({ preferences, onSave, onClose }: { preferences: 
     <div className="fields">
       <div className="field is-inline"><span>{t('prefs.language')}</span><Select label={t('prefs.language')} value={language} onChange={setLanguage} options={[system, ...languages.map(code => ({ value: code, label: ownName(code) }))]} /></div>
       <div className="field is-inline"><span>{t('prefs.theme')}</span><Select label={t('prefs.theme')} value={theme} onChange={setTheme} options={[system, ...['light', 'dark'].map(value => ({ value, label: t(`prefs.${value}`) }))]} /></div>
+      <div className="field" role="group" aria-label={t('prefs.lists')}><span>{t('prefs.lists')}</span>
+        <Checkbox checked={colorNames} onChange={setColorNames}>{t('prefs.colorNames')}</Checkbox>
+        <Checkbox checked={hideZeros} onChange={setHideZeros}>{t('prefs.hideZeros')}</Checkbox></div>
       <label className="field"><span>{t('prefs.watched')}</span><small>{t('prefs.watchedHint')}</small><textarea rows={5} spellCheck={false} value={watched} onChange={event => setWatched(event.target.value)} /></label>
       <label className="field"><span>{t('prefs.routine')}</span><small>{t('prefs.routineHint')}</small><textarea rows={5} spellCheck={false} value={routine} onChange={event => setRoutine(event.target.value)} /></label>
       <label className="field"><span>{t('prefs.reports')}</span><small>{t('prefs.reportsHint')}</small><textarea rows={3} spellCheck={false} value={reports} onChange={event => setReports(event.target.value)} /></label>
       <p className="message note">{t('prefs.readOnly')}</p>
     </div>
-    <footer><Button onClick={onClose}>{t('cancel')}</Button><Button primary onClick={() => onSave({ ...preferences, language, theme, watched: lines(watched), routine: lines(routine), reports: lines(reports) })}>{t('prefs.save')}</Button></footer>
+    <footer><Button onClick={onClose}>{t('cancel')}</Button><Button primary onClick={() => onSave({ ...preferences, language, theme, colorNames, hideZeros, watched: lines(watched), routine: lines(routine), reports: lines(reports) })}>{t('prefs.save')}</Button></footer>
   </Dialog>;
 }

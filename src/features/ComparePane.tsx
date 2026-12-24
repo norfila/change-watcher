@@ -82,7 +82,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
   const only = choice === 'commit' && origin.kind === 'commit' ? { commit: origin.id, subject: origin.subject } : versions.find(({ commit }) => ONLY + commit === choice);
 
   const options = useMemo(() => [
-    ...(origin.kind === 'start' ? [{ value: 'start', label: t(origin.base === null ? 'compare.none' : origin.unreadSince !== null ? 'compare.unread' : sinceLastLook ? 'compare.seen' : 'compare.start') }] : []),
+    ...(origin.kind === 'start' ? [{ value: 'start', label: t(origin.base === null ? 'compare.none' : origin.unreadSince !== null ? 'compare.unread' : origin.brief ? 'compare.brief' : sinceLastLook ? 'compare.seen' : 'compare.start') }] : []),
     ...(origin.kind === 'commit' ? [{ value: 'commit', label: t('compare.commit', { subject: origin.subject }) }] : []),
     ...(origin.kind === 'pin' ? [{ value: 'pin', label: t('pins.last') }] : []),
     ...(origin.kind === 'branch' ? [{ value: 'branch', label: origin.apart ? t('branch.newest', { here: origin.here }) : t('branch.split') }, { value: 'here', label: t('branch.folder', { here: origin.here }) }] : []),
@@ -179,6 +179,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
     {moments && <LifeStrip moments={moments} whole={versions.length < VERSIONS_LISTED} shown={only?.commit ?? (choice === 'previous' && open ? OPEN : null)} onPick={pick} />}
     <div className="compare-body" ref={body} tabIndex={0} onClick={onPick}>
       {origin.kind === 'start' && origin.undone && choice === 'start' && <Message tone="note">{t('undone.note')}{data?.kind === 'same' && ` ${t('undone.gone')}`}</Message>}
+      {origin.kind === 'start' && origin.brief && choice === 'start' && <Message tone="note">{t('compare.briefNote')}</Message>}
       {origin.kind === 'start' && origin.unreadSince !== null && choice === 'start' && <Message tone="note">{t('unread.note', { date: dateTime(origin.unreadSince) })}</Message>}
       {origin.kind === 'pin' && choice === 'pin' && <Message tone="note">{t('pins.note', { text: origin.text })}</Message>}
       {/* Without this, a file with many changes and no difference looks like a mistake. */}

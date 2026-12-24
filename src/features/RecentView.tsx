@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, FileText } from 'lucide-react';
 import { Message } from '../components/Controls.tsx';
-import { FileName, StatusTag } from '../components/FileName.tsx';
+import { FileName, StatusLetter, StatusTag } from '../components/FileName.tsx';
 import { day, number, time } from '../lib/format.ts';
 import { groupIntoBlocks, type Block } from '../lib/history.ts';
 import { shortSubject } from '../lib/news.ts';
@@ -68,7 +68,7 @@ function CommitItem({ commit, area, who, selection, onSelect }: Props & { commit
       <ul>{commit.files.slice(0, FILES_SHOWN).map(file => <li key={file.path} className="row">
         <button type="button" className="row-main" aria-current={(selection?.path === file.path && selection.origin.kind === 'commit' && selection.origin.id === commit.id) || undefined}
           onClick={() => onSelect({ path: file.path, oldPath: file.oldPath, origin: { kind: 'commit', id: commit.id, subject: commit.subject } })}>
-          <FileText size={13} aria-hidden="true" /><FileName path={file.path} within={area} /><StatusTag status={file.status} />
+          <FileText size={13} aria-hidden="true" /><FileName path={file.path} within={area} /><StatusTag {...file} /><StatusLetter {...file} />
         </button>
       </li>)}</ul>
       {commit.fileCount > FILES_SHOWN && <p className="commit-facts">{t('recent.more', { count: commit.fileCount - FILES_SHOWN, formatted: number(commit.fileCount) })}</p>}
