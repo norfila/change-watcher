@@ -1,5 +1,5 @@
 [package]
-name = "change-visualizer"
+name = "repo-owl"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

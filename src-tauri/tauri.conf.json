@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Change Visualizer",
+  "productName": "Repo Owl",
   "version": "0.1.0",
   "identifier": "io.github.norfila.changevisualizer",
   "build": {
@@ -11,7 +11,7 @@
   },
   "app": {
     "windows": [
-      { "label": "main", "title": "Change Visualizer", "width": 1320, "height": 860, "minWidth": 940, "minHeight": 600, "center": true, "visible": false }
+      { "label": "main", "title": "Repo Owl", "width": 1320, "height": 860, "minWidth": 940, "minHeight": 600, "center": true, "visible": false }
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
