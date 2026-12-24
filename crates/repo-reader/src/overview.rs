@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 /// Commits counted per file; beyond this the numbers are a lower bound.
-const COMMIT_LIMIT: usize = 3000;
+pub(crate) const COMMIT_LIMIT: usize = 3000;
 
 /// A single file the user has ticked off.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -196,7 +196,7 @@ impl RepoReader {
         Ok(walk.take(COMMIT_LIMIT).collect::<std::result::Result<_, _>>()?)
     }
 
-    fn touched_since(&self, head: Option<Oid>, base: Option<Oid>) -> Result<HashMap<String, Vec<Oid>>> {
+    pub(crate) fn touched_since(&self, head: Option<Oid>, base: Option<Oid>) -> Result<HashMap<String, Vec<Oid>>> {
         let mut touched: HashMap<String, Vec<Oid>> = HashMap::new();
         for id in self.commit_ids(head, base)? {
             for delta in self.commit_changes(id)? {

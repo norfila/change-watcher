@@ -23,6 +23,8 @@
   color: var(--text);
   background: var(--bg);
 }
+/* Until the settings are read, the window's own colour shows through, which has the right theme already. */
+:root:not([data-theme]) { color-scheme: normal; background: transparent; }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -60,10 +62,13 @@ svg { flex-shrink: 0; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); white-space: nowrap; }
 .button:hover:not(:disabled) { background: var(--surface); border-color: var(--border-strong); }
 .button.is-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.button.is-primary:hover:not(:disabled) { filter: brightness(1.08); }
+/* Away from the colour of the text on it, so that it stays easy to read. */
+.button.is-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--text)); border-color: transparent; }
+.button.is-primary:disabled { opacity: 1; background: var(--surface); border-color: var(--border); color: var(--secondary); }
 .button.is-quiet { border-color: transparent; }
 .icon-button { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: var(--radius); color: var(--secondary); }
 .icon-button:hover { background: var(--surface); color: var(--text); }
+.icon-button[aria-pressed='true'] { color: var(--accent); }
 .icon-button.is-busy svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .segmented { display: inline-flex; padding: 2px; border-radius: var(--radius); background: var(--surface); }
@@ -73,14 +78,22 @@ svg { flex-shrink: 0; }
 .checkbox-box { display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--panel); }
 .checkbox input:checked + .checkbox-box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .message { padding: 12px 10px; color: var(--secondary); overflow-wrap: anywhere; }
+.message.is-loading { animation: appear .15s .25s both; }
+@keyframes appear { from { opacity: 0; } }
 .message.note { padding: 8px 12px; border-radius: var(--radius); background: var(--surface); }
 .message.error { color: var(--removed); }
 
 .page { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100dvh; }
 .page-head { display: flex; align-items: center; gap: 6px; padding: 16px 20px 10px; }
 .page-title { flex: 1; min-width: 0; }
+.page-name { display: flex; align-items: center; gap: 4px; }
+.page-name h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-name .icon-button { width: 26px; height: 26px; }
 .facts { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--secondary); font-size: 13px; }
 .facts > span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.facts .branch-select { min-height: 0; max-width: 320px; padding: 1px 8px; }
+.branch-note { display: grid; gap: 8px; justify-items: start; margin-bottom: 8px; }
+.compare-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tabs { display: flex; align-items: center; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--border); }
 .tabs > button { padding: 9px 10px; border-bottom: 2px solid transparent; color: var(--secondary); }
 .tabs > button:hover { color: var(--text); }
@@ -119,6 +132,9 @@ button.row-main:hover { background: var(--surface); }
 .tag.is-added, .tag.is-untracked { background: var(--added-bg); color: var(--added); }
 .tag.is-deleted, .tag.is-conflict { background: var(--removed-bg); color: var(--removed); }
 .tag.is-open { background: var(--amber-bg); color: var(--amber); }
+/* Not committed yet: small in the rows; the line above the list names it. */
+.open-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+.row-main > .open-dot { box-sizing: content-box; border: 5px solid transparent; margin: -5px; background-clip: padding-box; }
 .line-counts { display: inline-flex; gap: 6px; color: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .line-counts .is-added { color: var(--added); }
 .line-counts .is-removed { color: var(--removed); }
@@ -142,6 +158,7 @@ button.row-main:hover { background: var(--surface); }
 .star.is-rule { color: var(--amber); }
 .row.is-opened .name { color: var(--secondary); }
 
+.recent-hint { margin: 2px 6px 0; color: var(--secondary); font-size: 13px; }
 .day { margin: 14px 6px 6px; font-size: 13px; font-weight: 600; color: var(--secondary); }
 .block-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: var(--radius); }
 .block-text { flex: 1; min-width: 0; display: grid; }
@@ -163,6 +180,7 @@ button.row-main:hover { background: var(--surface); }
 .field > span { font-weight: 600; }
 .field small { color: var(--secondary); font-size: 13px; }
 .field.is-inline { grid-template-columns: 1fr 220px; align-items: center; }
+.field input { padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg); }
 .field textarea { padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg); resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
 
 .keys { display: grid; gap: 10px; margin: 0 0 14px; }

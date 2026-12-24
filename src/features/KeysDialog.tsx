@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { IconButton } from '../components/Controls.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 
-const KEYS = ['move', 'fold', 'seen', 'step', 'scroll', 'star', 'pin', 'filter', 'menu', 'close', 'undo', 'help'] as const;
+const KEYS = ['move', 'fold', 'seen', 'step', 'commit', 'scroll', 'star', 'pin', 'filter', 'menu', 'close', 'undo', 'help'] as const;
 
 export function KeysDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();

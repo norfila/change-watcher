@@ -21,6 +21,10 @@ pub struct Preferences {
     pub layout: String,
     /// How the changed files are listed: "list" or "tree" (by folder).
     pub files: String,
+    /// Whether a comparison names the commit above each change, not only for the chosen one.
+    pub commit_names: bool,
+    /// Whether the strip with all changes of a file is open above its comparison.
+    pub file_life: bool,
     pub watched: Vec<String>,
     pub routine: Vec<String>,
     /// Files in which agents report; their new text is part of the news.
@@ -37,6 +41,8 @@ impl Default for Preferences {
             theme: "system".into(),
             layout: "inline".into(),
             files: "list".into(),
+            commit_names: false,
+            file_life: false,
             watched: list(&["Rules/", "Skills/", "AGENTS.md", "CLAUDE.md"]),
             routine: list(&["HANDOVER.md", "BACKLOG.md", "DECISIONS.md", "_trash/", "*.lock", "package-lock.json"]),
             reports: list(&["HANDOVER.md", "DECISIONS.md"]),
@@ -81,6 +87,9 @@ pub struct Project {
     pub seen: Seen,
     #[serde(default)]
     pub pins: Vec<Pin>,
+    /// Left out of the news page; it stays in the list of projects.
+    #[serde(default)]
+    pub news_hidden: bool,
 }
 
 /// A sentence that has to stay in a file. The only text from a project that is saved here.
@@ -97,6 +106,44 @@ pub struct Pin {
 pub struct State {
     pub preferences: Preferences,
     pub projects: Vec<Project>,
+    /// The highest number a project ever had.
+    pub last_id: u64,
+}
+
+/// Longer names would not fit anywhere.
+const NAME_LENGTH: usize = 80;
+
+impl State {
+    fn note_ids(&mut self) {
+        let used = self.projects.iter().filter_map(|p| p.id.parse().ok()).max().unwrap_or(0);
+        self.last_id = self.last_id.max(used);
+    }
+
+    /// Gives the project a number that no other one ever had, so that nothing kept or saved late for a removed one can end up with it.
+    pub fn add(&mut self, mut project: Project) -> String {
+        self.note_ids();
+        self.last_id += 1;
+        project.id = self.last_id.to_string();
+        self.projects.push(project);
+        self.last_id.to_string()
+    }
+
+    /// Only the name shown in the app; an empty one brings back the folder's name.
+    pub fn rename(&mut self, id: &str, name: &str) {
+        if let Some(project) = self.projects.iter_mut().find(|p| p.id == id) {
+            let name: String = name.trim().chars().take(NAME_LENGTH).collect();
+            project.name = if name.is_empty() { folder_name(&project.path) } else { name };
+        }
+        self.sort();
+    }
+
+    pub fn sort(&mut self) {
+        self.projects.sort_by_key(|p| p.name.to_lowercase());
+    }
+}
+
+pub fn folder_name(path: &Path) -> String {
+    path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned()
 }
 
 pub struct Store {
@@ -131,6 +178,8 @@ impl Store {
     /// Changes the state only if it could be saved.
     pub fn change(&mut self, edit: impl FnOnce(&mut State)) -> Result<State> {
         let mut next = self.state.clone();
+        // Before the edit, which may remove the project with the highest one.
+        next.note_ids();
         edit(&mut next);
         if next.projects.iter().any(|p| self.is_inside(&p.path)) {
             return Err(Error::new("containsSettings", self.folder.display().to_string()));
@@ -153,7 +202,7 @@ mod tests {
     use super::*;
 
     fn project(path: &Path) -> Project {
-        Project { id: "1".into(), name: "x".into(), path: path.into(), starred: vec![], seen: Seen::default(), pins: vec![] }
+        Project { id: "1".into(), name: "x".into(), path: path.into(), starred: vec![], seen: Seen::default(), pins: vec![], news_hidden: false }
     }
 
     #[test]
@@ -164,10 +213,44 @@ mod tests {
         let mut store = Store::open(own.clone());
         store.change(|s| s.projects.push(project(&other))).unwrap();
         store.change(|s| s.preferences.theme = "dark".into()).unwrap();
+        store.change(|s| s.projects[0].news_hidden = true).unwrap();
         let again = Store::open(own.clone());
+        assert!(again.state.projects[0].news_hidden);
         assert_eq!((again.state.projects.len(), again.state.preferences.theme.as_str()), (1, "dark"));
         assert_eq!(fs::read_dir(own).unwrap().count(), 1);
         assert_eq!(fs::read_dir(other).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn a_number_is_never_used_twice() {
+        let temp = tempfile::tempdir().unwrap();
+        let own = temp.path().join("own");
+        fs::create_dir(&own).unwrap();
+        // As in settings from before the last number was saved.
+        fs::write(own.join("settings.json"), r#"{"projects":[{"id":"3","name":"a","path":"a","seen":{}}]}"#).unwrap();
+        let mut store = Store::open(own.clone());
+        store.change(|s| s.projects.clear()).unwrap();
+        let mut store = Store::open(own);
+        let mut id = String::new();
+        store.change(|s| id = s.add(project(&temp.path().join("b")))).unwrap();
+        assert_eq!(id, "4");
+    }
+
+    #[test]
+    fn a_new_name_stays_in_the_app() {
+        let temp = tempfile::tempdir().unwrap();
+        let (own, folder) = (temp.path().join("own"), temp.path().join("folder"));
+        fs::create_dir(&folder).unwrap();
+        let mut store = Store::open(own.clone());
+        store.change(|s| s.projects = vec![project(&folder), Project { id: "2".into(), name: "m".into(), ..project(&folder) }]).unwrap();
+        store.change(|s| s.rename("1", "  A better name ")).unwrap();
+        let names = |store: &Store| store.state.projects.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&Store::open(own)), ["A better name", "m"]);
+        store.change(|s| s.rename("1", &"ü".repeat(200))).unwrap();
+        assert_eq!(names(&store)[1].chars().count(), 80);
+        store.change(|s| s.rename("1", "  ")).unwrap();
+        assert_eq!(names(&store), ["folder", "m"]);
+        assert_eq!((folder.is_dir(), fs::read_dir(&folder).unwrap().count()), (true, 0));
     }
 
     #[test]
@@ -176,7 +259,7 @@ mod tests {
         fs::write(temp.path().join("settings.json"), r#"{"preferences":{"language":"de","theme":"dark"},"projects":[{"id":"1","name":"a","path":"a","seen":{"at":5,"commit":null,"files":{"a.md":{"fingerprint":"f"}}}}]}"#).unwrap();
         let state = Store::open(temp.path().into()).state;
         assert_eq!((state.projects[0].seen.files.len(), state.projects[0].seen.unread.len()), (1, 0));
-        assert!(state.projects[0].pins.is_empty());
+        assert!(state.projects[0].pins.is_empty() && !state.projects[0].news_hidden);
         let preferences = state.preferences;
         assert_eq!((preferences.language.as_str(), preferences.layout.as_str(), preferences.files.as_str()), ("de", "inline", "list"));
         assert_eq!(preferences.reports, ["HANDOVER.md", "DECISIONS.md"]);

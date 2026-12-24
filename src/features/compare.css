@@ -1,7 +1,11 @@
 .compare { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--panel); }
 .compare.is-empty { align-items: center; justify-content: center; gap: 10px; color: var(--secondary); }
 .compare > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 10px 4px 16px; }
+.compare > header { container: compare-head / inline-size; }
+.compare > header .file-name { flex-basis: 90px; }
 .compare > header .segmented { white-space: nowrap; }
+/* In a narrow pane the name keeps its place, and the layout goes below. */
+@container compare-head (max-width: 560px) { .compare > header .segmented { order: 1; } }
 .compare > header .name { font-weight: 600; font-size: 15px; }
 .compare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 16px 10px; border-bottom: 1px solid var(--border); color: var(--secondary); font-size: 13px; }
 .compare-bar .app-select { max-width: min(320px, 60%); }
@@ -27,6 +31,38 @@
 .line.is-removed del { text-decoration: none; }
 .gap { display: flex; align-items: center; gap: 8px; width: 100%; margin: 4px 0; padding: 4px 16px 4px 28px; background: var(--surface); color: var(--secondary); font: 12px/1.6 'Segoe UI', system-ui, sans-serif; }
 .gap:hover { color: var(--text); }
+.commit-label { margin-top: 6px; color: var(--secondary); font: 12px/1.6 'Segoe UI', system-ui, sans-serif; user-select: none; }
+.commit-label > * { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; padding: 1px 16px 1px 28px; text-align: left; font: inherit; color: inherit; }
+.commit-label > button:hover { color: var(--text); }
+.commit-label.pair > * { padding: 1px 10px 1px 22px; }
+.commit-label svg, .commit-label time, .commit-line svg, .commit-line time { flex: none; }
+.commit-label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commit-line { display: flex; align-items: center; gap: 12px; flex: none; min-height: 38px; padding: 4px 16px; border-top: 1px solid var(--border); color: var(--secondary); font-size: 13px; }
+.commit-line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commit-line > button + span { flex: none; }
+.commit-line > button, .commit-none { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.commit-line > button { margin-left: -8px; padding: 3px 8px; border-radius: var(--radius); color: var(--text); }
+.commit-line > button:hover { background: var(--surface); }
+.commit-line > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commit-line time { color: var(--secondary); }
+.commit-line strong { flex: none; margin-left: 4px; color: var(--accent); font-weight: 600; }
+.line.is-added, .line.is-removed, .line.is-edited { cursor: pointer; }
+.line .text { cursor: text; }
+.modal.is-commit { width: min(920px, 100%); }
+.is-commit > header { align-items: flex-start; gap: 16px; margin-bottom: 6px; }
+.is-commit h2 { overflow-wrap: anywhere; }
+.is-commit h3 { margin: 20px 0 6px; }
+.commit-id { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; user-select: all; }
+.commit-message { margin-top: 14px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.commit-files > li + li { border-top: 1px solid var(--border); }
+.commit-file { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; text-align: left; }
+.commit-file:hover { background: var(--surface); }
+.commit-file > svg { flex: none; color: var(--secondary); transition: transform .12s; }
+.commit-file[aria-expanded='true'] > svg { transform: rotate(90deg); }
+.commit-file > .tag { margin-left: auto; }
+.commit-file-text { margin-bottom: 10px; padding: 4px 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.commit-file-text .line { cursor: auto; }
+.commit-label time::before, .commit-line time::before { content: '· '; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pair > :first-child { border-right: 1px solid var(--border); }
 .pair .line { grid-template-columns: 40px 16px minmax(0, 1fr); padding-right: 10px; height: 100%; }

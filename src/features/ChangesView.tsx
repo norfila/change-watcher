@@ -20,7 +20,7 @@ const FEW_FILES = 50;
 type Section = Group | 'unread';
 
 interface Props {
-  project: Project; preferences: Preferences; overview: Overview; selection: Selection | null;
+  project: Project; preferences: Preferences; overview: Pick<Overview, 'changes'>; selection: Selection | null;
   /** Lines removed or rewritten along the way, by file; `null` until they are counted. */
   removed: Record<string, number> | null;
   /** What the comparison of a file shows as added and removed; `null` until it is counted. */
@@ -124,8 +124,8 @@ function ChangeRow({ change, depth, tabStop, project, preferences, selection, re
     <button type="button" className="row-main" tabIndex={tabStop ? 0 : -1} data-depth={depth} aria-current={selection?.path === change.path || undefined} onClick={() => onSelect(selectChange(change, project.seen))}>
       <FileName path={change.path} within={inTree ? splitPath(change.path).folder.slice(0, -1) : undefined} />{opened && <span className="sr-only">{t('opened')}</span>}
       <StatusTag status={change.status} undone={change.undone} />
-      {change.uncommitted && <span className="tag is-open">{t('uncommitted')}</span>}
       {cutLater && <span className="cut-later" role="img" aria-label={t('cutLater')} title={t('cutLater')}><Scissors size={13} aria-hidden="true" /></span>}
+      {change.uncommitted && <span className="open-dot" role="img" aria-label={t('news.uncommitted')} title={t('news.uncommitted')} />}
       {lines && lines.added + lines.removed > 0 && <LineCounts {...lines} />}
       <span className="times" title={change.commits > 1 ? t('timesHint', { count: change.commits }) : undefined}>{change.commits > 1 && t('times', { count: change.commits })}</span>
     </button>

@@ -1,44 +1,59 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ChevronDown, ChevronUp, FileSearch, Maximize2, Minimize2, Pin, UnfoldVertical, X } from 'lucide-react';
-import { Button, IconButton, Message, Segmented } from '../components/Controls.tsx';
+import { ArrowRight, ChartNoAxesColumn, ChevronDown, ChevronUp, FileSearch, GitCommitHorizontal, Maximize2, Minimize2, Pin, X } from 'lucide-react';
+import { Button, IconButton, Loading, Message, Segmented } from '../components/Controls.tsx';
 import { FileName } from '../components/FileName.tsx';
 import { LineCounts } from '../components/LineCounts.tsx';
 import { Select } from '../components/Select.tsx';
 import { backend } from '../lib/backend.ts';
 import { dateTime } from '../lib/format.ts';
-import { foldUnchanged, sideBySide } from '../lib/rows.ts';
+import { lifeOf } from '../lib/life.ts';
+import { commitAt } from '../lib/rows.ts';
 import { isTyping, useShortcuts } from '../lib/shortcuts.ts';
-import type { Comparison, FileHistory, Layout, Row, Segment, Side } from '../lib/types.ts';
+import type { Comparison, FileHistory, Layout, Origins, Side, Since, Step as Commit } from '../lib/types.ts';
 import { useLoad } from '../lib/useLoad.ts';
+import { CommitDialog } from './CommitDialog.tsx';
+import { LifeStrip, OPEN } from './LifeStrip.tsx';
+import { CommitText, commitHint, isProse, Rows } from './Rows.tsx';
 import { markedText } from './Pins.tsx';
 import type { Draft } from './Pins.tsx';
 import type { Selection } from './selection.ts';
 import './compare.css';
 
-const ROWS_AT_ONCE = 1500;
 /** As many as `file_history` returns; with that many, the oldest one may not be the first. */
 const VERSIONS_LISTED = 100;
 /** So long has a file to be on the screen before it counts as opened; passing by is not enough. */
 const OPENED_AFTER = 1000;
 
+/** Before the id of a commit: only what that commit changed. */
+const ONLY = 'only ';
+
 /** The two versions for a choice in the list; `null` while the history is loading. */
 function sidesFor(choice: string, { path, oldPath, origin }: Selection, history: FileHistory | null): [Side, Side] | null {
-  const now: Side = { rev: { kind: 'disk' }, path };
+  const disk: Side = { rev: { kind: 'disk' }, path };
+  const now: Side = origin.kind === 'branch' ? { rev: { kind: 'commit', id: origin.tip }, path } : disk;
   const nothing: Side = { rev: { kind: 'nothing' }, path };
-  if (choice === 'start' && origin.kind === 'start') return [origin.base ? { rev: { kind: 'commit', id: origin.base }, path: oldPath ?? path } : nothing, now];
+  if (choice === 'here') return [{ ...disk, path: oldPath ?? path }, now];
+  if (choice === origin.kind && (origin.kind === 'start' || origin.kind === 'branch')) return [origin.base ? { rev: { kind: 'commit', id: origin.base }, path: oldPath ?? path } : nothing, now];
   if (choice === 'pin' && origin.kind === 'pin') return [{ rev: { kind: 'commit', id: origin.base }, path: oldPath ?? path }, now];
   if (choice === 'commit' && origin.kind === 'commit') return [{ rev: { kind: 'before', id: origin.id }, path: oldPath ?? path }, { rev: { kind: 'commit', id: origin.id }, path }];
   if (choice === 'nothing') return [nothing, now];
   if (!history) return null;
+  if (choice.startsWith(ONLY)) {
+    const index = history.versions.findIndex(({ commit }) => ONLY + commit === choice);
+    // It is gone if the history was rewritten in the meantime.
+    if (index < 0) return sidesFor(origin.kind, { path, oldPath, origin }, history);
+    const { commit: id, path: name } = history.versions[index];
+    return [{ rev: { kind: 'before', id }, path: history.versions[index + 1]?.path ?? name }, { rev: { kind: 'commit', id }, path: name }];
+  }
   const version = choice === 'previous' ? history.versions[history.uncommitted ? 0 : 1] : history.versions.find(v => v.commit === choice);
   return [version ? { rev: { kind: 'commit', id: version.commit }, path: version.path } : nothing, now];
 }
 
 interface Props {
   projectId: string; selection: Selection; sinceLastLook: boolean; refresh: number;
-  layout: Layout; onLayout: (layout: Layout) => void; expanded: boolean; onExpand: () => void; onClose: () => void;
+  layout: Layout; onLayout: (layout: Layout) => void; commitNames: boolean; onCommitNames: (shown: boolean) => void; life: boolean; onLife: (shown: boolean) => void; expanded: boolean; onExpand: () => void; onClose: () => void;
   /** Set while it is still to be noted that this file was opened. */
   openKey: string | null; onOpened: () => void;
   onPin: (draft: Draft) => void;
@@ -53,42 +68,75 @@ export function ComparePane({ selection, ...props }: Omit<Props, 'selection'> & 
   return <Compare key={key} selection={selection} {...props} />;
 }
 
-function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayout, expanded, onExpand, onClose, openKey, onOpened, onPin, cutLater }: Props) {
+function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayout, commitNames, onCommitNames, life, onLife, expanded, onExpand, onClose, openKey, onOpened, onPin, cutLater }: Props) {
   const { t } = useTranslation();
   const { path, origin } = selection;
   const [choice, setChoice] = useState<string>(origin.kind);
-  const history = useLoad(() => backend.fileHistory(projectId, path), `${refresh}`, path);
+  const history = useLoad(() => backend.fileHistory(projectId, path, origin.kind === 'branch' ? origin.tip : null), `${refresh}`, path);
   const sides = sidesFor(choice, selection, history.data);
   const pair = JSON.stringify(sides);
   const comparison = useLoad<Comparison | null>(async () => sides && backend.compare(projectId, ...sides), `${refresh} ${pair}`, pair);
+
+  const versions = history.data?.versions ?? [];
+  // On the screen is what this one commit changed.
+  const only = choice === 'commit' && origin.kind === 'commit' ? { commit: origin.id, subject: origin.subject } : versions.find(({ commit }) => ONLY + commit === choice);
 
   const options = useMemo(() => [
     ...(origin.kind === 'start' ? [{ value: 'start', label: t(origin.base === null ? 'compare.none' : origin.unreadSince !== null ? 'compare.unread' : sinceLastLook ? 'compare.seen' : 'compare.start') }] : []),
     ...(origin.kind === 'commit' ? [{ value: 'commit', label: t('compare.commit', { subject: origin.subject }) }] : []),
     ...(origin.kind === 'pin' ? [{ value: 'pin', label: t('pins.last') }] : []),
+    ...(origin.kind === 'branch' ? [{ value: 'branch', label: origin.apart ? t('branch.newest', { here: origin.here }) : t('branch.split') }, { value: 'here', label: t('branch.folder', { here: origin.here }) }] : []),
+    ...(only && choice !== 'commit' ? [{ value: choice, label: t('compare.commit', { subject: only.subject }) }] : []),
     { value: 'previous', label: t('compare.previous') },
     ...(history.data?.versions ?? []).filter(v => !v.deleted).map(v => ({ value: v.commit, label: `${dateTime(v.time)} · ${v.subject}` })),
     { value: 'nothing', label: t('compare.nothing') },
-  ], [t, origin, sinceLastLook, history.data]);
+  ], [t, origin, sinceLastLook, history.data, choice]);
 
   const data = useUnchanged(comparison.data);
+  const nowLabel = origin.kind === 'branch' ? origin.name : t('compare.now');
+  // Between the folder and another branch there is no line of commits to follow.
+  const traced = !only && choice !== 'here';
+  const origins = useOrigins(projectId, data?.kind === 'text' && traced ? sides : null, data, refresh);
   // All of a new file counts as added, so what was taken out of it later would go unnoticed.
-  const versions = history.data?.versions ?? [];
   const gone = versions.findIndex(version => version.deleted);
   const kept = gone < 0 ? versions : versions.slice(0, gone);
   const later = kept.length - (history.data?.uncommitted ? 0 : 1);
   const isNew = choice === 'start' && data?.kind === 'text' && data.rows.length > 0 && data.rows.every(row => row.old === null);
   const firstVersion = isNew && later > 0 && versions.length < VERSIONS_LISTED ? kept.at(-1) : undefined;
-  const titles: [string, string] = choice === 'commit' ? [t('compare.before'), t('compare.after')]
-    : [options.find(option => option.value === choice)?.label ?? '', t('compare.now')];
+  const titles: [string, string] = only ? [t('compare.before'), t('compare.after')]
+    : [options.find(option => option.value === choice)?.label ?? '', nowLabel];
   const body = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<Step | null>(null);
+  const [details, setDetails] = useState<Commit | null>(null);
   useEffect(() => { clearStep(body.current); setStep(null); }, [data, layout]);
   const go = (by: 1 | -1) => { const next = stepTo(body.current, by); if (next) setStep(next); };
+  function onPick(event: MouseEvent) {
+    // Marking text is not a choice, and buttons have their own use.
+    if (!(event.target instanceof Element) || event.target.closest('button') || !window.getSelection()?.isCollapsed) return;
+    // A click beside the changes keeps the place, so that F8 goes on from there.
+    const next = stepAt(body.current, event.target);
+    if (next) setStep(next);
+  }
+  // The commit of the chosen change; opened from a commit, it is that one.
+  const at = step && data?.kind === 'text' && origins.data ? commitAt(data.rows, origins.data, step.row, step.rows) : null;
+  const behind: Commit | null = only ? { ...only, time: versions.find(version => version.commit === only.commit)?.time ?? 0, author: '' }
+    : at && at.origin !== null ? origins.data!.steps[at.origin] : null;
+  const open = !!history.data?.uncommitted;
+  const hasLife = versions.length > 0 && versions.length + (open ? 1 : 0) > 1 && (!!only || !data || data.kind === 'text' || data.kind === 'same');
+  const moments = useMoments(projectId, selection, life && hasLife ? history.data : null, refresh);
+  /** Picking the same bar again leads back to where one was. */
+  function pick(id: string) {
+    const next = id === OPEN ? 'previous' : origin.kind === 'commit' && id === origin.id ? 'commit' : ONLY + id;
+    setChoice(next === choice ? origin.kind : next);
+  }
+  const movedFrom = only && sides ? (sides[0].path !== sides[1].path ? sides[0].path : null) : choice !== 'nothing' ? selection.oldPath : null;
+  // A pinned sentence is guarded in the folder, so it has to come from there.
+  const canPin = origin.kind !== 'branch';
   const pin = () => onPin({ text: markedText(body.current), path });
   useShortcuts((event, target) => {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.key.toLowerCase() === 'p' && !isTyping(target)) { event.preventDefault(); pin(); }
+    if (event.key.toLowerCase() === 'p' && canPin && !isTyping(target)) { event.preventDefault(); pin(); }
+    if (event.key.toLowerCase() === 'c' && behind?.commit && !isTyping(target)) { event.preventDefault(); setDetails(behind); }
     if (event.key !== 'F8') return;
     event.preventDefault();
     go(event.shiftKey ? -1 : 1);
@@ -110,15 +158,17 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
     <header>
       <FileName path={path} />
       <Segmented label={t('compare.layout')} value={layout} onChange={onLayout} options={[{ value: 'inline', label: t('compare.inline') }, { value: 'split', label: t('compare.split') }]} />
+      {hasLife && <IconButton label={t('life.toggle')} aria-pressed={life} onClick={() => onLife(!life)}><ChartNoAxesColumn size={16} /></IconButton>}
+      {traced && <IconButton label={t('origin.toggle')} aria-pressed={commitNames} onClick={() => onCommitNames(!commitNames)}><GitCommitHorizontal size={16} /></IconButton>}
       {/* Pressing the button must not take the mark off the text. */}
-      <IconButton label={t('pins.add')} onMouseDown={event => event.preventDefault()} onClick={pin}><Pin size={15} /></IconButton>
+      {canPin && <IconButton label={t('pins.add')} onMouseDown={event => event.preventDefault()} onClick={pin}><Pin size={15} /></IconButton>}
       <IconButton label={t(expanded ? 'compare.showList' : 'compare.expand')} onClick={onExpand}>{expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</IconButton>
       <IconButton label={t('close')} onClick={onClose}><X size={16} /></IconButton>
     </header>
     <div className="compare-bar">
       <span>{t('compare.with')}</span>
       <Select value={choice} onChange={setChoice} options={options} label={t('compare.with')} listWidth={460} />
-      {choice !== 'commit' && <><ArrowRight size={14} aria-hidden="true" /><span>{t('compare.now')}</span></>}
+      {!only && <><ArrowRight size={14} aria-hidden="true" /><span className="compare-now">{nowLabel}</span></>}
       {data?.kind === 'text' && <LineCounts added={data.added + data.edited} removed={data.removed + data.edited} />}
       {data?.kind === 'text' && data.edited + data.added + data.removed > 0 && <span className="steps">
         <span aria-live="polite">{step && t('compare.step', { now: step.now, of: `${step.of}${step.more ? '+' : ''}` })}</span>
@@ -126,18 +176,31 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
         <IconButton label={t('compare.nextChange')} onClick={() => go(1)}><ChevronDown size={16} /></IconButton>
       </span>}
     </div>
-    <div className="compare-body" ref={body} tabIndex={0}>
+    {moments && <LifeStrip moments={moments} whole={versions.length < VERSIONS_LISTED} shown={only?.commit ?? (choice === 'previous' && open ? OPEN : null)} onPick={pick} />}
+    <div className="compare-body" ref={body} tabIndex={0} onClick={onPick}>
       {origin.kind === 'start' && origin.undone && choice === 'start' && <Message tone="note">{t('undone.note')}{data?.kind === 'same' && ` ${t('undone.gone')}`}</Message>}
       {origin.kind === 'start' && origin.unreadSince !== null && choice === 'start' && <Message tone="note">{t('unread.note', { date: dateTime(origin.unreadSince) })}</Message>}
       {origin.kind === 'pin' && choice === 'pin' && <Message tone="note">{t('pins.note', { text: origin.text })}</Message>}
+      {/* Without this, a file with many changes and no difference looks like a mistake. */}
+      {data?.kind === 'same' && choice === 'start' && origin.kind === 'start' && !origin.undone && hasLife && versions[0].commit !== origin.base && <div className="message note is-new-file"><span>{t('life.same')}</span>{!life && <Button onClick={() => onLife(true)}>{t('life.show')}</Button>}</div>}
       {firstVersion && <div className="message note is-new-file"><span>{t('newFile.note', { count: later })}{cutLater && ` ${t('newFile.cut')}`}</span><Button onClick={() => setChoice(firstVersion.commit)}>{t('newFile.show')}</Button></div>}
-      {selection.oldPath && choice !== 'nothing' && <Message tone="note">{t('movedFrom', { path: selection.oldPath })}</Message>}
+      {movedFrom && <Message tone="note">{t('movedFrom', { path: movedFrom })}</Message>}
       {comparison.error || (!sides && history.error)
         ? <Message tone="error">{t(`error.${comparison.error ?? history.error}`)}</Message>
-        : !data ? <Message>{t('loading')}</Message>
-        : data.kind === 'text' ? <Rows rows={data.rows} prose={/\.(md|txt|markdown)$/i.test(path)} titles={layout === 'split' ? titles : null} />
+        : !data ? <Loading />
+        : data.kind === 'text' ? <Rows rows={data.rows} prose={isProse(path)} titles={layout === 'split' ? titles : null} origins={commitNames ? origins.data : null} onCommit={setDetails} />
         : <Message>{t(`compare.${data.kind}`)}</Message>}
     </div>
+    {data?.kind === 'text' && choice !== 'here' && <footer className="commit-line" aria-live="polite">
+      {behind?.commit ? <button type="button" title={commitHint(behind)} onClick={() => setDetails(behind)}><CommitText step={behind} /><strong>{t('origin.details')}</strong></button>
+        : !step ? <span>{t('origin.pick')}</span>
+        : origins.busy ? <span>{t('loading')}</span>
+        // Without a common commit, a line that is missing was not taken out by anyone, nor moved.
+        : origins.data && !(origin.kind === 'branch' && origin.apart) ? <span className="commit-none"><CommitText step={behind} /></span>
+        : <span>{t('origin.unknown')}</span>}
+      {!!at?.others && <span title={t('origin.othersHint')}>{t('origin.others', { count: at.others })}</span>}
+    </footer>}
+    {details?.commit && <CommitDialog projectId={projectId} commit={details.commit} subject={details.subject} path={versions.find(version => version.commit === details.commit)?.path ?? path} onClose={() => setDetails(null)} />}
   </section>;
 }
 
@@ -148,95 +211,86 @@ function useUnchanged<T>(value: T): T {
   return kept.current;
 }
 
-interface Step { now: number; of: number; more: boolean }
+/** Every change of the file with its numbers, once the strip is open. */
+function useMoments(projectId: string, { path, origin }: Selection, history: FileHistory | null, refresh: number) {
+  const newest = history?.versions[0];
+  const { data } = useLoad(async () => {
+    const [counts, open] = await Promise.all([
+      backend.versionCounts(projectId, path, origin.kind === 'branch' ? origin.tip : null),
+      history?.uncommitted && newest ? backend.lineCounts(projectId, [{ path, oldPath: newest.path, base: newest.commit, to: null }]) : null,
+    ]);
+    return { counts, open: open?.[path] ?? null };
+  }, newest ? `${refresh} ${newest.commit} ${history.uncommitted}` : null, path);
+  return useMemo(() => history && data ? lifeOf(history.versions, data.counts, data.open) : null, [history, data]);
+}
+
+const commitOf = ({ rev }: Side) => rev.kind === 'commit' ? rev.id : null;
+
+/** The commits behind the changes. They come after the text and are only shown with the text they belong to. */
+function useOrigins(projectId: string, sides: [Side, Side] | null, data: Comparison | null, refresh: number): { data: Origins | null; busy: boolean } {
+  const [found, setFound] = useState<{ data: Comparison | null; origins: Origins | null }>({ data: null, origins: null });
+  const file = sides && JSON.stringify({ path: sides[1].path, oldPath: sides[0].path, base: commitOf(sides[0]), to: commitOf(sides[1]) } satisfies Since);
+  useEffect(() => {
+    if (!file) return;
+    let current = true;
+    // The comparison is complete without them, so a failure only leaves them out.
+    backend.origins(projectId, JSON.parse(file)).catch(() => null).then(origins => { if (current) setFound({ data, origins }); });
+    return () => { current = false; };
+  }, [projectId, file, data, refresh]);
+  const current = found.data === data;
+  return { data: file && current ? found.origins : null, busy: !!file && !current };
+}
+
+/** The chosen change: which one it is, its rows, and the row that was clicked or is the first. */
+interface Step { now: number; of: number; more: boolean; row: number; rows: number[] }
 
 const isChanged = (row: Element) => !row.matches('.is-titles') && (row.matches('.line:not(.is-same)') || !!row.querySelector('.line:not(.is-same), .is-blank'));
 const clearStep = (body: HTMLElement | null) => body?.querySelectorAll('[data-step]').forEach(row => row.removeAttribute('data-step'));
 
-/** Marks the next or previous change and brings it into view. Changed rows without a gap are one change. */
-function stepTo(body: HTMLElement | null, by: 1 | -1): Step | null {
+/** The changes in the text. Changed rows without a gap are one change. */
+function changesIn(body: HTMLElement | null): Element[][] {
   const changes: Element[][] = [];
   let before = false;
-  for (const row of body?.querySelectorAll('.rows > *') ?? []) {
+  for (const row of body?.querySelectorAll('.rows > :not(.commit-label)') ?? []) {
     const changed = isChanged(row);
     if (changed && !before) changes.push([row]);
     else if (changed) changes.at(-1)?.push(row);
     before = changed;
   }
+  return changes;
+}
+
+const placesIn = (row: Element) => [row, ...row.querySelectorAll('[data-row]')].flatMap(line => line instanceof HTMLElement && line.dataset.row ? Number(line.dataset.row) : []);
+const moreOf = (body: HTMLElement | null) => body?.querySelector<HTMLElement>('.rows > .button');
+
+function mark(body: HTMLElement | null, changes: Element[][], index: number, row?: number): Step {
+  clearStep(body);
+  for (const element of changes[index]) element.setAttribute('data-step', '');
+  const rows = changes[index].flatMap(placesIn);
+  return { now: index + 1, of: changes.length, more: !!moreOf(body), row: row ?? rows[0], rows };
+}
+
+/** Marks the change that was clicked. */
+function stepAt(body: HTMLElement | null, target: Element): Step | null {
+  const changes = changesIn(body);
+  const index = changes.findIndex(rows => rows.some(row => row.contains(target)));
+  if (index < 0) return null;
+  const line = target.closest('[data-row]') ?? changes[index].find(row => row.contains(target))!;
+  return mark(body, changes, index, placesIn(line)[0]);
+}
+
+/** Marks the next or previous change and brings it into view. */
+function stepTo(body: HTMLElement | null, by: 1 | -1): Step | null {
+  const changes = changesIn(body);
   if (!changes.length) return null;
   const now = changes.findIndex(rows => rows[0].hasAttribute('data-step'));
-  const more = body?.querySelector<HTMLElement>('.rows > .button');
+  const more = moreOf(body);
   if (more && by > 0 && now === changes.length - 1) {
     // The rest of a very long file is only shown on request.
     more.click();
     return stepTo(body, by);
   }
   const next = now < 0 ? (by > 0 ? 0 : changes.length - 1) : Math.min(changes.length - 1, Math.max(0, now + by));
-  clearStep(body);
-  for (const row of changes[next]) row.setAttribute('data-step', '');
   changes[next][0].scrollIntoView({ block: 'center' });
-  return { now: next + 1, of: changes.length, more: !!more };
+  return mark(body, changes, next);
 }
-
-/** With `titles` the two versions stand side by side, otherwise both are in one text. */
-function Rows({ rows, prose, titles }: { rows: Row[]; prose: boolean; titles: [string, string] | null }) {
-  const { t } = useTranslation();
-  const [opened, setOpened] = useState<Set<number>>(new Set());
-  const [limit, setLimit] = useState(ROWS_AT_ONCE);
-  // Marking text should pick one version, not both columns at once.
-  const [marking, setMarking] = useState<'left' | 'right'>('right');
-  const parts = useMemo(() => foldUnchanged(rows), [rows]);
-  useEffect(() => { setOpened(new Set()); setLimit(ROWS_AT_ONCE); }, [rows]);
-  let left = limit;
-  let hidden = 0;
-  return <div className={`rows ${prose ? 'is-prose' : ''}`} data-marking={titles ? marking : undefined}>
-    {titles && <div className="pair is-titles">{titles.map((title, n) => <span key={n} title={title}>{title}</span>)}</div>}
-    {parts.map((part, index) => {
-      if (part.kind === 'gap' && !opened.has(part.start)) return left > 0 && <button key={index} type="button" className="gap" onClick={() => setOpened(new Set(opened).add(part.start))}>
-        <UnfoldVertical size={13} aria-hidden="true" />{t('compare.gap', { count: part.rows.length })}
-      </button>;
-      const shown = part.rows.slice(0, Math.max(0, left));
-      left -= shown.length;
-      hidden += part.rows.length - shown.length;
-      return titles
-        ? sideBySide(shown).map((pair, n) => <div key={`${index}-${n}`} className="pair">
-          <Half row={pair.left} side="left" onMark={setMarking} /><Half row={pair.right} side="right" onMark={setMarking} />
-        </div>)
-        : shown.map((row, n) => <Line key={`${index}-${n}`} row={row} />);
-    })}
-    {hidden > 0 && <Button onClick={() => setLimit(limit + ROWS_AT_ONCE)}>{t('showMore', { count: Math.min(hidden, ROWS_AT_ONCE) })}</Button>}
-  </div>;
-}
-
-const kindOf = (row: Row) => row.old === null ? 'added' : row.new === null ? 'removed' : row.segments.some(s => s.kind !== 'same') ? 'edited' : 'same';
-const SIGNS = { added: '+', removed: '−', edited: '~', same: '' };
-
-function Line({ row }: { row: Row }) {
-  const kind = kindOf(row);
-  return <LineFrame kind={kind} number={row.new ?? row.old} sign={SIGNS[kind]}><Text segments={row.segments} /></LineFrame>;
-}
-
-/** One version of a line. An edited line shows here only the words this version has. */
-function Half({ row, side, onMark }: { row: Row | null; side: 'left' | 'right'; onMark: (side: 'left' | 'right') => void }) {
-  if (!row) return <div className="half is-blank" />;
-  const old = side === 'left';
-  const kind = kindOf(row);
-  const changed = kind === 'same' ? '' : old ? 'removed' : 'added';
-  return <div className={`half is-${side}`} onMouseDown={() => onMark(side)}>
-    <LineFrame kind={kind === 'edited' ? `${changed} is-partly` : changed || 'same'} number={old ? row.old : row.new} sign={changed && SIGNS[changed]}>
-      <Text segments={row.segments.filter(segment => segment.kind !== (old ? 'added' : 'removed'))} />
-    </LineFrame>
-  </div>;
-}
-
-const LineFrame = ({ kind, number, sign, children }: { kind: string; number: number | null; sign: string; children: ReactNode }) =>
-  <div className={`line is-${kind}`}>
-    <span className="line-number" aria-hidden="true">{number}</span>
-    <span className="sign" aria-hidden="true">{sign}</span>
-    <span className="text">{children}</span>
-  </div>;
-
-const Text = ({ segments }: { segments: Segment[] }) => segments.map((segment, index) =>
-  segment.kind === 'added' ? <ins key={index}>{segment.text}</ins>
-    : segment.kind === 'removed' ? <del key={index}>{segment.text}</del>
-    : <span key={index}>{segment.text}</span>);

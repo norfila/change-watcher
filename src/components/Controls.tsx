@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
@@ -26,3 +27,9 @@ export const Checkbox = ({ checked, onChange, children }: { checked: boolean; on
 
 export const Message = ({ children, tone = '' }: { children: ReactNode; tone?: '' | 'error' | 'note' }) =>
   <p className={`message ${tone}`} role={tone === 'error' ? 'alert' : undefined}>{children}</p>;
+
+/** Only shows up if it takes a moment, so that short waits don't flicker. */
+export function Loading() {
+  const { t } = useTranslation();
+  return <p className="message is-loading">{t('loading')}</p>;
+}

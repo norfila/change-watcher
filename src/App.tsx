@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FolderPlus, Keyboard, Newspaper, PinOff, Settings, X } from 'lucide-react';
-import { Button, IconButton, Message } from './components/Controls.tsx';
+import { Button, IconButton, Loading, Message } from './components/Controls.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { Splitter, paneStyle } from './components/Splitter.tsx';
 import type { Pane } from './components/Splitter.tsx';
@@ -9,9 +9,11 @@ import { useFileMenu } from './features/FileMenu.tsx';
 import { HomePage } from './features/HomePage.tsx';
 import type { Target } from './features/HomePage.tsx';
 import { KeysDialog } from './features/KeysDialog.tsx';
+import { NewsDialog } from './features/NewsDialog.tsx';
 import { PinsDialog } from './features/Pins.tsx';
 import type { Draft } from './features/Pins.tsx';
 import { ProjectPage } from './features/ProjectPage.tsx';
+import { RenameDialog } from './features/RenameDialog.tsx';
 import { SettingsDialog } from './features/SettingsDialog.tsx';
 import i18n, { resolveLanguage } from './i18n/index.ts';
 import { backend, errorCode } from './lib/backend.ts';
@@ -19,6 +21,7 @@ import { number, splitPath } from './lib/format.ts';
 import { forgetUnread, openedFile, receipt, seenAll, seenFile } from './lib/seen.ts';
 import { isTyping, useShortcuts } from './lib/shortcuts.ts';
 import type { Change, Pin, Project, Seen, State } from './lib/types.ts';
+import { useActivity } from './lib/useActivity.ts';
 import { useNews } from './lib/useNews.ts';
 import { useOverviews } from './lib/useOverviews.ts';
 import { needsLook, samePin, usePins } from './lib/usePins.ts';
@@ -37,13 +40,15 @@ export default function App() {
   const [open, setOpen] = useState<{ id: string | null; first: Target }>({ id: null, first: {} });
   const [refresh, setRefresh] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [dialog, setDialog] = useState<'settings' | 'remove' | 'keys' | null>(null);
+  const [dialog, setDialog] = useState<'settings' | 'news' | 'rename' | 'remove' | 'keys' | null>(null);
   const projects = state?.projects ?? none;
   const overviews = useOverviews(projects, refresh);
   const pins = usePins(projects, refresh, state?.preferences);
   const [draft, setDraft] = useState<Draft | null>(null);
   const project = projects.find(p => p.id === open.id);
-  const news = useNews(!project, projects, overviews, state?.preferences.reports ?? noPatterns);
+  const inNews = useMemo(() => projects.filter(p => !p.newsHidden), [projects]);
+  const news = useNews(!project, inNews, overviews, state?.preferences.reports ?? noPatterns);
+  const activity = useActivity(!project, inNews, refresh);
   const readAt = useMemo(() => Date.now() / 1000, [refresh]);
   const reload = useCallback(() => setRefresh(n => n + 1), []);
 
@@ -77,13 +82,17 @@ export default function App() {
     const timer = setTimeout(() => setNotice(null), 10_000);
     return () => clearTimeout(timer);
   }, [notice]);
+  // Also with nothing but an error to show.
+  const ready = state !== null || notice !== null;
   const { language, theme } = state?.preferences ?? { language: 'system', theme: 'system' };
   useEffect(() => {
     const code = resolveLanguage(language);
     void i18n.changeLanguage(code);
     document.documentElement.lang = code;
-    document.documentElement.dataset.theme = theme;
-  }, [language, theme]);
+  }, [language]);
+  // Before that the theme is not known, and the wrong one would show for a moment.
+  useEffect(() => { if (ready) document.documentElement.dataset.theme = theme; }, [ready, theme]);
+  useEffect(() => { if (ready) void backend.showWindow(); }, [ready]);
 
   async function add() {
     try {
@@ -121,6 +130,12 @@ export default function App() {
     if (text !== undefined) setNotice({ text, undo: () => { setNotice(null); setPins(id, () => before); } });
     save(() => backend.setPins(id, pins));
   }
+  function setNewsHidden(id: string, hidden: boolean) {
+    const { current } = latest;
+    if (!current) return;
+    setState({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, newsHidden: hidden } : p) });
+    save(() => backend.setNewsHidden(id, hidden));
+  }
   function setPane(pane: Pane, width: number | null) {
     const { current } = latest;
     if (!current) return;
@@ -142,7 +157,7 @@ export default function App() {
 
   const fileMenu = useFileMenu(error => setNotice({ text: t(`error.${errorCode(error)}`), error: true }));
 
-  if (!state) return <div className="center">{notice ? <Message tone="error">{notice.text}</Message> : <Message>{t('loading')}</Message>}</div>;
+  if (!state) return <div className="center">{notice ? <Message tone="error">{notice.text}</Message> : <Loading />}</div>;
   return <div className="app" style={paneStyle(state.preferences.panes, 'sidebar')} onContextMenu={fileMenu.onContextMenu}>
     <aside className="sidebar">
       <nav aria-label={t('projects')}>
@@ -150,7 +165,7 @@ export default function App() {
         <h2>{t('projects')}</h2>
         {projects.map(p => {
           const overview = overviews[p.id];
-          return <button key={p.id} type="button" className="nav" title={p.path} aria-current={p.id === open.id || undefined} onClick={() => setOpen({ id: p.id, first: {} })}>
+          return <button key={p.id} type="button" className="nav" title={p.newsHidden ? `${p.path}\n${t('newsChoice.hidden')}` : p.path} aria-current={p.id === open.id || undefined} onClick={() => setOpen({ id: p.id, first: {} })}>
             <span>{p.name}</span>{pins[p.id]?.some(needsLook) && <PinOff size={14} className="nav-alert" aria-label={t('pins.titleGone')} />}{overview?.error ? <span className="badge is-error">!</span> : !!overview?.data?.changes.length && <span className="badge">{number(overview.data.changes.length)}</span>}
           </button>;
         })}
@@ -162,7 +177,7 @@ export default function App() {
     <Splitter pane="sidebar" onResize={setPane} />
     {project
       ? <ProjectPage key={project.id} project={project} preferences={state.preferences} sinceLook={overviews[project.id]} refresh={refresh} first={open.first} pins={pins[project.id]} pinActions={pinActions} onPin={setDraft} onRefresh={reload}
-          onRemove={() => setDialog('remove')}
+          onRename={() => setDialog('rename')} onRemove={() => setDialog('remove')}
           onResize={setPane}
           onPreference={change => save(() => backend.savePreferences({ ...latest.current!.preferences, ...change }))}
           onStar={path => save(() => backend.setStarred(project.id, project.starred.includes(path) ? project.starred.filter(p => p !== path) : [...project.starred, path]))}
@@ -176,7 +191,7 @@ export default function App() {
           onOpened={(path, change) => setSeen(project.id, seen => openedFile(seen, path, change))}
           onForget={path => setSeen(project.id, seen => forgetUnread(seen, path), t('unread.forgotten', { name: path === undefined ? t('unread.all') : splitPath(path).name }))} />
       : projects.length
-        ? <HomePage {...{ projects, overviews, news, readAt, pins, pinActions }} preferences={state.preferences} onRefresh={reload} onResize={setPane} onOpen={(id, first = {}) => setOpen({ id, first })} />
+        ? <HomePage projects={inNews} {...{ overviews, news, activity, readAt, pins, pinActions }} preferences={state.preferences} onChoose={() => setDialog('news')} onRefresh={reload} onResize={setPane} onOpen={(id, first = {}) => setOpen({ id, first })} />
         : <main className="center"><section className="welcome"><h1>{t('welcome.title')}</h1><p>{t('welcome.text')}</p><Button primary onClick={() => void add()}><FolderPlus size={16} aria-hidden="true" />{t('addProject')}</Button></section></main>}
     <div className="notice-area" aria-live="polite">{notice && <div className={`notice ${notice.error ? 'is-error' : ''}`}>
       <span>{notice.text}</span>{notice.undo && <Button onClick={notice.undo}>{t('undo')}</Button>}<IconButton label={t('close')} onClick={() => setNotice(null)}><X size={14} /></IconButton></div>}</div>
@@ -185,6 +200,8 @@ export default function App() {
     {draft && project && <PinsDialog {...{ project, draft }} preferences={state.preferences} checks={pins[project.id]} onClose={() => setDraft(null)} onUnpin={pinActions.onUnpin}
       onPin={pin => setPins(project.id, pins => [...pins, pin], t('pins.pinned'))} />}
     {dialog === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
+    {dialog === 'news' && <NewsDialog projects={projects} onChange={setNewsHidden} onClose={() => setDialog(null)} />}
+    {dialog === 'rename' && project && <RenameDialog project={project} onClose={() => setDialog(null)} onSave={name => { setDialog(null); save(() => backend.renameProject(project.id, name)); }} />}
     {dialog === 'remove' && project && <Dialog title={t('remove.title', { name: project.name })} onClose={() => setDialog(null)}>
       <header><h2>{t('remove.title', { name: project.name })}</h2></header><p>{t('remove.text')}</p>
       <footer><Button data-autofocus onClick={() => setDialog(null)}>{t('cancel')}</Button><Button primary onClick={() => { setDialog(null); setOpen({ id: null, first: {} }); save(() => backend.removeProject(project.id)); }}>{t('remove.confirm')}</Button></footer>

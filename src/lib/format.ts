@@ -8,6 +8,7 @@ const format = (seconds: number, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locale(), options).format(seconds * 1000);
 
 export const dateTime = (seconds: number) => format(seconds, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const fullDate = (seconds: number) => format(seconds, { day: 'numeric', month: 'short', year: 'numeric' });
 export const time = (seconds: number) => format(seconds, { hour: '2-digit', minute: '2-digit' });
 export const day = (seconds: number) => format(seconds, { weekday: 'long', day: 'numeric', month: 'long' });
 /** With "today" or "yesterday" in front, where that is so. */

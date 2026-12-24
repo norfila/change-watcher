@@ -1,0 +1,19 @@
+.life { flex: none; padding: 10px 16px 6px; border-bottom: 1px solid var(--border); }
+.life-bars { position: relative; display: flex; height: 60px; }
+/* The line between added and removed. */
+.life-bars::after { content: ''; position: absolute; inset: var(--top) 0 auto; height: 1px; background: var(--border-strong); pointer-events: none; }
+.life-bars button { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; max-width: 24px; height: 100%; padding: 0 1px; border-radius: 3px; }
+.life-bars button:hover, .life-bars button[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.life-bars button:focus-visible { outline-offset: 0; }
+.life-up, .life-down { display: flex; min-height: 0; }
+.life-up { align-items: flex-end; height: var(--top); }
+.life-down { flex: 1; align-items: flex-start; }
+.life-bars i { flex: 1; min-height: 2px; background: var(--added); border-radius: 2px 2px 0 0; }
+.life-down i { background: var(--removed); border-radius: 0 0 2px 2px; }
+/* A gap near the top says that the bar goes on. */
+.life-bars i.is-cut { mask: linear-gradient(#000 0 5px, transparent 5px 8px, #000 8px); }
+.life-bars i.is-unknown { background: var(--border-strong); }
+.life-bars .is-open i { opacity: .55; }
+.life-text { display: flex; align-items: center; gap: 12px; margin-top: 5px; color: var(--secondary); font-size: 12px; }
+.life-text > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.life-text > span + span { flex: none; }

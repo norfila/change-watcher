@@ -10,19 +10,27 @@
 //!   before and after each function has run.
 #![forbid(unsafe_code)]
 
+mod branches;
+mod churn;
 mod compare;
 mod error;
+mod graph;
 mod history;
 mod opening;
+mod origins;
 mod overview;
 mod removed;
 mod repo;
 mod sentence;
 
+pub use branches::{Branch, BranchWork};
+pub use churn::{Churn, FileChurn};
 pub use compare::{Comparison, Kind, LineCount, Rev, Row, Segment, SegmentKind, Since};
 pub use error::{Error, Result};
-pub use history::{Commit, FileHistory, FileTouch, Recent, Version};
+pub use graph::{Graph, Label, LabelKind, Node};
+pub use history::{Commit, CommitDetails, FileHistory, FileTouch, Moment, Recent, Version};
 pub use opening::Opening;
+pub use origins::{Origins, Step};
 pub use overview::{Change, FileMark, Overview, Start};
 pub use repo::{discover, RepoReader};
 pub use sentence::{Found, Trace};

@@ -122,7 +122,7 @@ export function markedText(body: HTMLElement | null): string {
   const start = selection.anchorNode instanceof Element ? selection.anchorNode : selection.anchorNode?.parentElement;
   const old = !!start?.closest('.is-left, .line.is-removed');
   const part = selection.getRangeAt(0).cloneContents();
-  for (const element of part.querySelectorAll(`.line-number, .sign, .gap, .button, .message, .is-titles, ${old ? '.half.is-right, ins' : '.half.is-left, .line.is-removed, del'}`)) element.remove();
+  for (const element of part.querySelectorAll(`.line-number, .sign, .gap, .button, .message, .is-titles, .commit-label, ${old ? '.half.is-right, ins' : '.half.is-left, .line.is-removed, del'}`)) element.remove();
   const lines = [...part.querySelectorAll('.text')].map(line => line.textContent ?? '');
   return (lines.length ? lines.join('\n') : part.textContent ?? '').trim();
 }

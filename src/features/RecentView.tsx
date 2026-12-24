@@ -13,6 +13,7 @@ const FILES_SHOWN = 100;
 
 interface Props { selection: Selection | null; onSelect: Select }
 
+/** Commits, joined by folder and time. */
 export function RecentView({ recent, ...props }: Props & { recent: Recent }) {
   const { t } = useTranslation();
   const blocks = useMemo(() => groupIntoBlocks(recent.commits), [recent]);
@@ -20,6 +21,7 @@ export function RecentView({ recent, ...props }: Props & { recent: Recent }) {
   let last = '';
   return <>
     {recent.cut && <Message tone="note">{t('recent.cut', { count: recent.commits.length })}</Message>}
+    <p className="recent-hint">{t('recent.hint')}</p>
     {blocks.map(block => {
       const label = day(block.to);
       const heading = label !== last && <h3 className="day">{label}</h3>;
@@ -30,9 +32,9 @@ export function RecentView({ recent, ...props }: Props & { recent: Recent }) {
 }
 
 /** Who made a commit, in one line. */
-const useWho = () => {
+export const useWho = () => {
   const { t } = useTranslation();
-  return (commit: Commit) => commit.author + (commit.helpers.length ? ` ${t('recent.with', { names: commit.helpers.join(', ') })}` : '');
+  return (commit: Pick<Commit, 'author' | 'helpers'>) => commit.author + (commit.helpers.length ? ` ${t('recent.with', { names: commit.helpers.join(', ') })}` : '');
 };
 
 function BlockCard({ block, ...props }: Props & { block: Block }) {

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 
 /** Listens for keys in the whole window. Dialogs and controls that use a key themselves come first. */
 export function useShortcuts(handle: (event: KeyboardEvent, target: HTMLElement) => void) {
@@ -102,5 +103,18 @@ export function useListKeys({ list, selected, onClose }: ListKeys) {
       event.preventDefault();
       body?.scrollBy({ top: (event.shiftKey ? -0.85 : 0.85) * body.clientHeight });
     } else if (key.toLowerCase() === 's' && !event.repeat) button('.star')?.click();
+  });
+}
+
+/** For lists that only open something with Enter: the arrow keys just move between the `data-stop` buttons. */
+export function useStops(container: RefObject<HTMLElement | null>) {
+  useShortcuts((event, target) => {
+    if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || event.ctrlKey || event.altKey || event.metaKey || isTyping(target)) return;
+    const stops = [...container.current?.querySelectorAll<HTMLElement>('[data-stop]') ?? []];
+    const now = stops.indexOf(document.activeElement as HTMLElement);
+    const next = stops[now < 0 ? 0 : now + (event.key === 'ArrowDown' ? 1 : -1)];
+    event.preventDefault();
+    next?.focus();
+    next?.scrollIntoView({ block: 'nearest' });
   });
 }

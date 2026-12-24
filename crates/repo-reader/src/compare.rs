@@ -66,12 +66,21 @@ pub struct Comparison {
 }
 
 /// A file and what it is compared with, as in `Change`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Since {
     pub path: String,
     pub old_path: Option<String>,
     pub base: Option<String>,
+    /// The commit it is compared up to; `None` means the file on disk.
+    #[serde(default)]
+    pub to: Option<String>,
+}
+
+impl Since {
+    pub(crate) fn end(&self) -> Rev {
+        self.to.clone().map_or(Rev::Disk, Rev::Commit)
+    }
 }
 
 /// A reworded line counts as one removed and one added, as in Git.
@@ -99,7 +108,7 @@ impl RepoReader {
     }
 
     /// Both texts, or why there are none to compare.
-    fn texts(&self, old: (&Rev, &str), new: (&Rev, &str)) -> Result<std::result::Result<[String; 2], Kind>> {
+    pub(crate) fn texts(&self, old: (&Rev, &str), new: (&Rev, &str)) -> Result<std::result::Result<[String; 2], Kind>> {
         let mut texts = [String::new(), String::new()];
         for (text, (rev, path)) in texts.iter_mut().zip([old, new]) {
             match self.content(rev, path)? {
@@ -120,7 +129,7 @@ impl RepoReader {
             let old = file.old_path.as_ref().unwrap_or(&file.path);
             let rev = file.base.clone().map_or(Rev::Nothing, Rev::Commit);
             // One file that can't be read must not take the numbers of all others with it.
-            let [old, new] = self.texts((&rev, old), (&Rev::Disk, &file.path)).ok()?.ok()?;
+            let [old, new] = self.texts((&rev, old), (&file.end(), &file.path)).ok()?.ok()?;
             Some((file.path.clone(), count_lines(&old, &new)))
         };
         files.iter().filter_map(count).collect()
@@ -229,7 +238,7 @@ pub(crate) fn compare_text(old: &str, new: &str) -> Comparison {
     out
 }
 
-fn count_lines(old: &str, new: &str) -> LineCount {
+pub(crate) fn count_lines(old: &str, new: &str) -> LineCount {
     let old: Vec<&str> = old.lines().collect();
     let new: Vec<&str> = new.lines().collect();
     let mut count = LineCount::default();

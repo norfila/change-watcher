@@ -2,7 +2,7 @@
 //! byte, time stamp or file name in it has changed.
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
-use repo_reader::{discover, FileMark, Found, Kind, Opening, RepoReader, Rev, Since, Start};
+use repo_reader::{discover, FileMark, Found, Kind, LabelKind, Opening, RepoReader, Rev, Since, Start};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
@@ -22,6 +22,16 @@ fn git(dir: &Path, args: &[&str]) {
 fn commit(dir: &Path, message: &str) {
     git(dir, &["add", "-A"]);
     git(dir, &["commit", "-q", "-m", message]);
+}
+
+/// Commits of the same second have no order, so tests that need one say when.
+fn commit_ago(dir: &Path, message: &str, seconds: u64) {
+    git(dir, &["add", "-A"]);
+    let time = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs() - seconds;
+    let out = Command::new("git").current_dir(dir).env("GIT_COMMITTER_DATE", format!("{time} +0000"))
+        .args(["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", message])
+        .output().expect("git runs");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
 }
 
 type Snapshot = BTreeMap<String, (Vec<u8>, SystemTime)>;
@@ -56,7 +66,7 @@ fn busy_repository(dir: &Path) {
     commit(dir, "first");
     git(dir, &["mv", "Rules/testing.md", "Rules/tests.md"]);
     fs::write(dir.join("picture.bin"), [0u8, 1, 2]).unwrap();
-    commit(dir, "second\n\nCo-Authored-By: Claude <noreply@example.invalid>");
+    commit(dir, "second\n\nWhy it was done.\n\nNote: twice.\n\nCo-Authored-By: Claude <noreply@example.invalid>");
 
     fs::write(dir.join("Rules/tests.md"), "# Testing\n\nRun some tests.\nTell me what you tested.\nOne more line.\n").unwrap();
     fs::write(dir.join("new.md"), "new\n").unwrap();
@@ -79,7 +89,22 @@ fn reading_changes_nothing() {
     assert_eq!(discover(dir), vec![dir.to_path_buf()]);
     let reader = RepoReader::open(dir).unwrap();
     let recent = reader.recent(30, 100).unwrap();
+    let own: Vec<_> = recent.commits.iter().filter(|commit| !commit.merge).map(|commit| (&commit.id, commit.time, &commit.subject)).collect();
+    let activity = reader.activity(30, 100).unwrap();
+    assert!(reader.churn(30, 100).unwrap().files.iter().any(|file| file.path == "Rules/tests.md"));
+    assert_eq!(activity.iter().map(|moment| (&moment.id, moment.time, &moment.subject)).collect::<Vec<_>>(), own);
     let first = recent.commits.last().unwrap().id.clone();
+    assert_eq!(reader.graph(100).unwrap().nodes.len(), recent.commits.len());
+    assert!(reader.branches().unwrap().is_empty());
+    let work = reader.branch_work(&format!("refs/heads/{}", reader.overview(&Start::Days(7), &HashMap::new()).unwrap().branch.unwrap())).unwrap();
+    assert_eq!((work.commits, work.behind, work.changes.len()), (0, 0, 0));
+    reader.file_history("notes.md", Some(&work.tip), 5).unwrap();
+    reader.version_counts("notes.md", Some(&work.tip), 5).unwrap();
+    assert!(!reader.version_counts("Rules/tests.md", None, 5).unwrap().is_empty());
+    let second = reader.commit(&recent.commits[0].id).unwrap();
+    assert_eq!((second.commit.subject.as_str(), second.message.as_str()), ("second", "Why it was done.\n\nNote: twice."));
+    assert_eq!((second.commit.helpers.len(), second.commit.file_count), (1, 2));
+    assert_eq!(reader.commit("nonsense").unwrap_err().code, "notFound");
     for start in [Start::Days(7), Start::Commit(first.clone()), Start::Commit("0".repeat(40))] {
         reader.overview(&start, &HashMap::new()).unwrap();
         for change in reader.overview(&start, &HashMap::new()).unwrap().changes {
@@ -87,8 +112,11 @@ fn reading_changes_nothing() {
         }
         reader.removed_lines(&start, &HashMap::new()).unwrap();
         let changes = reader.overview(&start, &HashMap::new()).unwrap().changes;
-        let since: Vec<_> = changes.into_iter().map(|c| Since { path: c.path, old_path: c.old_path, base: c.base }).collect();
+        let since: Vec<_> = changes.into_iter().map(|c| Since { path: c.path, old_path: c.old_path, base: c.base, to: None }).collect();
         assert!(!reader.line_counts(&since).is_empty());
+        for file in &since {
+            assert_eq!(reader.origins(file).unwrap().is_none(), file.path.ends_with(".kdbx") || file.path.ends_with(".bin"), "{}", file.path);
+        }
         assert!(!reader.work_since(&start, 100).unwrap().commits.is_empty());
         // Outdated marks make it look for changes that were undone.
         for commit in [None, Some(first.clone()), Some(recent.commits[0].id.clone())] {
@@ -108,7 +136,7 @@ fn reading_changes_nothing() {
     }
     let open: Vec<bool> = ["new.md", "picture.bin", "Passwörter.kdbx", "notes.md", "gone.md", "Äpfel.md"]
         .iter()
-        .map(|path| reader.file_history(path, 5).unwrap().uncommitted)
+        .map(|path| reader.file_history(path, None, 5).unwrap().uncommitted)
         .collect();
     assert_eq!(open, [true, false, true, false, true, false]);
     for path in ["new.md", "picture.bin", "Passwörter.kdbx", "notes.md", "gone.md", "Äpfel.md"] {
@@ -316,6 +344,39 @@ fn versions_follow_a_rename_and_key_files_stay_closed() {
 }
 
 #[test]
+fn each_version_counts_what_its_commit_changed() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    git(dir, &["init", "-q", "-b", "main"]);
+    git(dir, &["config", "core.autocrlf", "false"]);
+    let lines = |from: usize, to: usize| (from..to).map(|n| format!("line number {n}\n")).collect::<String>();
+    let steps: [(&str, Option<String>); 5] = [("made", Some(lines(0, 30))), ("cut", Some(lines(0, 20))), ("moved", None), ("more", Some(lines(0, 25))), ("binary", Some("a\0b".into()))];
+    let mut name = "old.md";
+    for (n, (message, text)) in steps.iter().enumerate() {
+        match text {
+            Some(text) => fs::write(dir.join(name), text).unwrap(),
+            None => {
+                git(dir, &["mv", "old.md", "new.md"]);
+                name = "new.md";
+                fs::write(dir.join(name), lines(0, 20) + "one more line\n").unwrap();
+            }
+        }
+        commit_ago(dir, message, 100 - n as u64);
+    }
+    let reader = RepoReader::open(dir).unwrap();
+    let numbers = |limit: usize| {
+        let counts = reader.version_counts("new.md", None, limit).unwrap();
+        let versions = reader.file_history("new.md", None, limit).unwrap().versions;
+        versions.iter().map(|v| (v.subject.clone(), counts.get(&v.commit).map(|c| (c.added, c.removed)))).collect::<Vec<_>>()
+    };
+    let expected = [("binary", None), ("more", Some((5, 1))), ("moved", Some((1, 0))), ("cut", Some((0, 10))), ("made", Some((30, 0)))];
+    let expected: Vec<_> = expected.iter().map(|(name, counts)| (name.to_string(), *counts)).collect();
+    assert_eq!(numbers(10), expected);
+    // Also where the list ends: the name before is known.
+    assert_eq!(numbers(3), expected[..3]);
+}
+
+#[test]
 fn lines_removed_along_the_way_are_counted() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
@@ -361,12 +422,201 @@ fn line_counts_fit_the_comparison() {
     fs::write(dir.join("new.md"), "1\n2\n3\n").unwrap();
     fs::write(dir.join("k.pem"), "1\n").unwrap();
     fs::write(dir.join("b.bin"), b"a\0b").unwrap();
-    let since = |path: &str, old: Option<&str>, base: Option<&String>| Since { path: path.into(), old_path: old.map(Into::into), base: base.cloned() };
+    let since = |path: &str, old: Option<&str>, base: Option<&String>| Since { path: path.into(), old_path: old.map(Into::into), base: base.cloned(), to: None };
     let files = [since("moved.md", Some("old.md"), Some(&base)), since("gone.md", None, Some(&base)), since("new.md", None, None), since("k.pem", None, None), since("b.bin", None, None), since("../out.md", None, None)];
     let counts = reader.line_counts(&files);
     let of = |path: &str| (counts[path].added, counts[path].removed);
     assert_eq!((of("moved.md"), of("gone.md"), of("new.md")), ((2, 1), (0, 2), (3, 0)));
     assert_eq!(counts.len(), 3, "keys, binary files and paths outside have no numbers");
+}
+
+/// The names of the commits behind the lines, "?" where there is none and "open" for uncommitted work.
+fn behind(reader: &RepoReader, path: &str, old_path: Option<&str>, base: Option<String>) -> (String, String) {
+    let file = Since { path: path.into(), old_path: old_path.map(Into::into), base, to: None };
+    let origins = reader.origins(&file).unwrap().unwrap();
+    let name = |step: &Option<usize>| match step.map(|n| &origins.steps[n]) {
+        None => "?",
+        Some(step) if step.commit.is_none() => "open",
+        Some(step) => step.subject.as_str(),
+    };
+    let names = |lines: &[Option<usize>]| lines.iter().map(name).collect::<Vec<_>>().join(" ");
+    (names(&origins.added), names(&origins.removed))
+}
+
+#[test]
+fn each_changed_line_has_its_commit() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    git(dir, &["init", "-q", "-b", "main"]);
+    git(dir, &["config", "core.autocrlf", "false"]);
+    let write = |name: &str, text: &str| fs::write(dir.join(name), text).unwrap();
+    write("a.md", "one\ntwo\nthree\nfour\nfive\n");
+    commit(dir, "first");
+    write("a.md", "one\ntwo\n\nmiddle\nthree\nfour\nfive\n");
+    commit(dir, "second");
+    git(dir, &["mv", "a.md", "b.md"]);
+    commit(dir, "moved");
+    write("b.md", "one\n\nmiddle\nthree is new\nfour\nfive\n");
+    commit(dir, "third");
+    write("other.md", "x\n");
+    commit(dir, "elsewhere");
+    write("b.md", "one\r\n\r\nmiddle\r\nthree is new\r\nfour\r\nlast\r\n");
+    let reader = RepoReader::open(dir).unwrap();
+    let commits = reader.recent(30, 100).unwrap().commits;
+    let id = |subject: &str| commits.iter().find(|c| c.subject == subject).map(|c| c.id.clone());
+    let is = |(added, removed): (String, String), a: &str, r: &str| assert_eq!((added.as_str(), removed.as_str()), (a, r));
+
+    is(behind(&reader, "b.md", Some("a.md"), id("first")), "? second second third ? open", "? third third ? open");
+    // The whole file, and a start later on.
+    is(behind(&reader, "b.md", None, None), "first second second third first open", "");
+    is(behind(&reader, "b.md", None, id("elsewhere")), "? ? ? ? ? open", "? ? ? ? ? open");
+    // Renamed and not committed yet.
+    fs::rename(dir.join("b.md"), dir.join("c.md")).unwrap();
+    is(behind(&reader, "c.md", Some("b.md"), id("moved")), "? ? ? third ? open", "? third ? ? third ? open");
+    // Renamed twice, the second time not committed: its name in the last commit is not known here.
+    let twice = Since { path: "c.md".into(), old_path: Some("a.md".into()), base: id("first"), to: None };
+    assert!(reader.origins(&twice).unwrap().is_none());
+}
+
+#[test]
+fn a_merge_does_not_take_the_credit() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    git(dir, &["init", "-q", "-b", "main"]);
+    let write = |text: &str| fs::write(dir.join("a.md"), text).unwrap();
+    write("1\n2\n3\n4\n5\n6\n7\n8\n9\n");
+    commit(dir, "first");
+    git(dir, &["checkout", "-q", "-b", "side"]);
+    write("top\n1\n3\n4\n5\n6\n7\n8\n9\n");
+    commit(dir, "side");
+    git(dir, &["checkout", "-q", "main"]);
+    write("1\n2\n3\n4\n5\n6\n7\n9\nend\n");
+    commit(dir, "main");
+    git(dir, &["merge", "-q", "--no-ff", "-m", "merge", "side"]);
+    let reader = RepoReader::open(dir).unwrap();
+    let commits = reader.recent(30, 100).unwrap().commits;
+    let id = |subject: &str| commits.iter().find(|c| c.subject == subject).map(|c| c.id.clone());
+    assert_eq!(behind(&reader, "a.md", None, id("first")), ("side ? ? ? ? ? ? ? main".into(), "? side ? ? ? ? ? main ?".into()));
+    // On its own, the merge is what it brought in.
+    let merge = reader.commit(&id("merge").unwrap()).unwrap();
+    assert_eq!((merge.commit.merge, merge.commit.files.len(), merge.commit.files[0].path.as_str()), (true, 1, "a.md"));
+    // The side branch began before this start.
+    assert_eq!(behind(&reader, "a.md", None, id("main")), ("side ? ? ? ? ? ? ? ?".into(), "? side ? ? ? ? ? ? ?".into()));
+}
+
+#[test]
+fn the_graph_has_every_branch_once() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    git(dir, &["init", "-q", "-b", "main"]);
+    assert!(RepoReader::open(dir).unwrap().graph(10).unwrap().nodes.is_empty());
+    let step = |name: &str| {
+        fs::write(dir.join(name), name).unwrap();
+        commit(dir, name);
+    };
+    step("first");
+    git(dir, &["tag", "v1"]);
+    git(dir, &["tag", "-a", "v1-notes", "-m", "with a message"]);
+    git(dir, &["tag", "tree", "HEAD^{tree}"]);
+    git(dir, &["checkout", "-q", "-b", "side"]);
+    step("side");
+    git(dir, &["checkout", "-q", "main"]);
+    step("main");
+    git(dir, &["merge", "-q", "--no-ff", "-m", "merge", "side"]);
+    git(dir, &["checkout", "-q", "-b", "open", "side"]);
+    step("open");
+    git(dir, &["update-ref", "refs/remotes/origin/main", "main~1"]);
+    git(dir, &["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"]);
+    fs::write(dir.join("open"), "stashed").unwrap();
+    git(dir, &["stash", "-q"]);
+
+    let reader = RepoReader::open(dir).unwrap();
+    let graph = reader.graph(100).unwrap();
+    assert_eq!((graph.nodes.len(), graph.cut), (5, false));
+    let at = |subject: &str| graph.nodes.iter().position(|node| node.subject == subject).unwrap();
+    let labels = |subject: &str| graph.nodes[at(subject)].labels.iter().map(|l| format!("{:?} {}{}", l.kind, l.name, if l.current { "*" } else { "" })).collect::<Vec<_>>().join(", ");
+    assert_eq!(labels("open"), "Branch open*");
+    assert_eq!((labels("merge"), labels("side"), labels("main")), ("Branch main".into(), "Branch side".into(), "Remote origin/main".into()));
+    assert_eq!(labels("first"), "Tag v1, Tag v1-notes");
+    assert_eq!(graph.head.as_ref(), Some(&graph.nodes[at("open")].id));
+    assert_eq!(graph.nodes[at("merge")].parents, [graph.nodes[at("main")].id.clone(), graph.nodes[at("side")].id.clone()]);
+    for (index, node) in graph.nodes.iter().enumerate() {
+        assert!(node.parents.iter().all(|parent| graph.nodes[index + 1..].iter().any(|later| later.id == *parent)));
+    }
+    assert!(reader.graph(2).unwrap().cut);
+    git(dir, &["checkout", "-q", "--detach", "main"]);
+    let away = RepoReader::open(dir).unwrap().graph(100).unwrap();
+    assert!(away.nodes.iter().any(|n| n.subject == "merge" && n.labels[0].kind == LabelKind::Head && n.labels.len() == 2));
+}
+
+#[test]
+fn another_branch_shows_only_its_own_work() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    git(dir, &["init", "-q", "-b", "main"]);
+    git(dir, &["config", "core.autocrlf", "false"]);
+    let write = |name: &str, text: &str| fs::write(dir.join(name), text).unwrap();
+    write("a.md", "one\ntwo\nthree\n");
+    write("old.md", "a file\nthat only\ngets a new name\n");
+    commit(dir, "first");
+    git(dir, &["checkout", "-q", "-b", "side"]);
+    write("a.md", "one\ntwo from the side\nthree\n");
+    commit(dir, "side one");
+    write("a.md", "one\ntwo from the side\nthree\nfour\n");
+    git(dir, &["mv", "old.md", "new.md"]);
+    commit(dir, "side two");
+    git(dir, &["checkout", "-q", "main"]);
+    write("later.md", "only on main\n");
+    commit(dir, "main goes on");
+    write("a.md", "not committed\n");
+    git(dir, &["update-ref", "refs/remotes/origin/side", "side"]);
+    git(dir, &["update-ref", "refs/remotes/origin/ahead", "side~1"]);
+    git(dir, &["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/ahead"]);
+
+    let before = snapshot(dir);
+    let reader = RepoReader::open(dir).unwrap();
+    let names: Vec<_> = reader.branches().unwrap().into_iter().map(|b| (b.id, b.name, b.remote)).collect();
+    assert_eq!(names, [("refs/heads/side".into(), "side".into(), false), ("refs/remotes/origin/ahead".to_string(), "origin/ahead".to_string(), true)]);
+    // Neither the newer commit on main nor uncommitted work looks like a change of the branch.
+    let work = reader.branch_work("refs/heads/side").unwrap();
+    assert_eq!((work.commits, work.behind, work.split.is_some()), (2, 1, true));
+    let files: Vec<_> = work.changes.iter().map(|c| (c.path.as_str(), c.old_path.as_deref(), c.status, c.commits)).collect();
+    assert_eq!(files, [("a.md", None, "modified", 2), ("new.md", Some("old.md"), "renamed", 1)]);
+    let file = Since { path: "a.md".into(), old_path: None, base: work.base.clone(), to: Some(work.tip.clone()) };
+    let counted = reader.line_counts(std::slice::from_ref(&file))["a.md"];
+    assert_eq!((counted.added, counted.removed), (2, 1));
+    let origins = reader.origins(&file).unwrap().unwrap();
+    let by = |line: &Option<usize>| line.map_or("?", |step| origins.steps[step].subject.as_str());
+    assert_eq!(origins.added.iter().map(by).collect::<Vec<_>>(), ["?", "side one", "?", "side two"]);
+    assert_eq!(origins.removed.iter().map(by).collect::<Vec<_>>(), ["?", "side one", "?"]);
+    let history = reader.file_history("new.md", Some(&work.tip), 10).unwrap();
+    assert_eq!((history.uncommitted, history.versions.iter().map(|v| v.subject.as_str()).collect::<Vec<_>>()), (false, vec!["side two", "first"]));
+    assert!(before == snapshot(dir), "looking at a branch changed something");
+
+    // The branch took over main; that is not its own work either.
+    git(dir, &["checkout", "-q", "-f", "side"]);
+    git(dir, &["merge", "-q", "--no-ff", "-m", "take over main", "main"]);
+    git(dir, &["checkout", "-q", "main"]);
+    let work = RepoReader::open(dir).unwrap().branch_work("refs/heads/side").unwrap();
+    assert_eq!((work.commits, work.behind, work.changes.len()), (3, 0, 2));
+    git(dir, &["merge", "-q", "side"]);
+    let work = RepoReader::open(dir).unwrap().branch_work("refs/heads/side").unwrap();
+    assert_eq!((work.commits, work.changes.len()), (0, 0));
+
+    // A history of its own: the newest versions are compared.
+    git(dir, &["checkout", "-q", "--orphan", "apart"]);
+    write("a.md", "one\nrewritten\n");
+    commit(dir, "a new beginning");
+    git(dir, &["checkout", "-q", "main"]);
+    let reader = RepoReader::open(dir).unwrap();
+    let work = reader.branch_work("refs/heads/apart").unwrap();
+    assert_eq!((work.split, work.commits, work.changes.len()), (None, 1, 1));
+    let file = Since { path: "a.md".into(), old_path: None, base: work.base, to: Some(work.tip) };
+    let origins = reader.origins(&file).unwrap().unwrap();
+    assert_eq!((origins.steps.len(), origins.added[1]), (1, Some(0)));
+    for id in ["refs/heads/nowhere", "refs/tags/v1", "HEAD", "", "refs/heads/../../config"] {
+        assert_eq!(reader.branch_work(id).unwrap_err().code, "branchGone", "{id}");
+    }
 }
 
 #[test]
@@ -452,4 +702,62 @@ fn a_repository_without_commits_works() {
     assert_eq!((overview.head, overview.changes.len()), (None, 1));
     assert!(reader.recent(7, 10).unwrap().commits.is_empty());
     assert!(reader.versions("a.md", 10).unwrap().is_empty());
+}
+
+#[test]
+fn churn_finds_lines_that_are_replaced_again() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    git(dir, &["init", "-q", "-b", "main"]);
+    git(dir, &["config", "core.autocrlf", "false"]);
+    let write = |name: &str, text: &str| fs::write(dir.join(name), text).unwrap();
+    let rest = "stays one\nstays two\nstays three\nstays four\n";
+    write("a.md", &format!("old line\nstays here\n{rest}"));
+    write("ends.md", "one\ntwo\n");
+    write("key.pem", "secret one\n");
+    commit_ago(dir, "first", 400);
+    let base = RepoReader::open(dir).unwrap().recent(30, 10).unwrap().commits[0].id.clone();
+    // Only what is new in this time can be replaced again, so `old line` counts because the first commit is in it.
+    write("a.md", &format!("try one\nstays here\n{rest}"));
+    write("ends.md", "one\r\ntwo\r\n");
+    write("key.pem", "secret two\n");
+    commit_ago(dir, "second", 300);
+    git(dir, &["mv", "a.md", "b.md"]);
+    write("b.md", &format!("try two\nstays here\n{rest}"));
+    commit_ago(dir, "third: renamed, a line replaced", 200);
+    write("b.md", &format!("stays here\ntry two\n{rest}"));
+    fs::create_dir(dir.join("lib")).unwrap();
+    for n in 0..100 {
+        write(&format!("lib/{n}.txt"), &format!("file {n}\n"));
+    }
+    commit_ago(dir, "fourth: a line moves, a library comes in", 100);
+
+    let churn = RepoReader::open(dir).unwrap().churn(30, 100).unwrap();
+    assert!(!churn.cut);
+    let file = |path: &str| churn.files.iter().find(|file| file.path == path);
+    let b = file("b.md").unwrap();
+    assert_eq!((b.again, b.again_commits, b.commits, b.bulk), (2, 2, 4, 0));
+    assert_eq!((b.base.clone(), b.old_path.clone(), b.gone), (None, None, false));
+    assert!(file("a.md").is_none(), "the file goes by its new name");
+    assert_eq!((file("ends.md").unwrap().added, file("ends.md").unwrap().removed), (2, 0), "line ends are not a change");
+    assert!(file("key.pem").is_none(), "files with keys stay closed");
+    assert_eq!((file("lib/7.txt").unwrap().added, file("lib/7.txt").unwrap().bulk), (1, 1));
+
+    // The file was edited before it was renamed; in the version to compare with it has its old name.
+    let three = RepoReader::open(dir).unwrap().churn(30, 3).unwrap();
+    let b = three.files.iter().find(|file| file.path == "b.md").unwrap();
+    assert_eq!((b.base.as_ref(), b.old_path.as_deref()), (Some(&base), Some("a.md")));
+
+    let short = RepoReader::open(dir).unwrap().churn(30, 1).unwrap();
+    assert!(short.cut);
+    let b = short.files.iter().find(|file| file.path == "b.md").unwrap();
+    assert_eq!((b.again, b.old_path.clone()), (0, None));
+    assert!(b.base.is_some() && b.base != Some(base));
+
+    // Another branch does not count, because a file is compared with the one in the folder.
+    git(dir, &["checkout", "-q", "-b", "side"]);
+    write("side.md", "only there\n");
+    commit_ago(dir, "side", 50);
+    git(dir, &["checkout", "-q", "main"]);
+    assert!(RepoReader::open(dir).unwrap().churn(30, 100).unwrap().files.iter().all(|file| file.path != "side.md"));
 }

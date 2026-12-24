@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, FileText, RefreshCw, Star } from 'lucide-react';
+import { ChevronRight, FileText, RefreshCw, SlidersHorizontal, Star } from 'lucide-react';
 import { Button, IconButton, Message } from '../components/Controls.tsx';
 import { Splitter, paneStyle } from '../components/Splitter.tsx';
 import type { Resize } from '../components/Splitter.tsx';
@@ -9,12 +9,14 @@ import { FileName, StatusTag } from '../components/FileName.tsx';
 import { dateTime, dayTitle, number, splitPath, time } from '../lib/format.ts';
 import { shortSubject, storiesOf } from '../lib/news.ts';
 import type { Entry, Story } from '../lib/news.ts';
-import { isTyping, useShortcuts } from '../lib/shortcuts.ts';
-import type { Change, Overview, Preferences, Project } from '../lib/types.ts';
+import { useStops } from '../lib/shortcuts.ts';
+import type { Change, Moment, Overview, Preferences, Project } from '../lib/types.ts';
+import { ACTIVITY_DAYS } from '../lib/useActivity.ts';
 import type { Loaded } from '../lib/useLoad.ts';
 import type { ProjectNews, Report } from '../lib/useNews.ts';
 import type { PinCheck } from '../lib/usePins.ts';
 import { isWatched } from '../lib/watched.ts';
+import { DayView } from './DayView.tsx';
 import { PinAlerts } from './Pins.tsx';
 import type { PinActions } from './Pins.tsx';
 import { selectChange } from './selection.ts';
@@ -31,11 +33,14 @@ export interface Target { selection?: Selection; filter?: string }
 type Open = (id: string, target?: Target) => void;
 
 interface Props {
+  /** Without those that are hidden here. */
   projects: Project[]; overviews: Record<string, Loaded<Overview>>; news: Record<string, Loaded<ProjectNews>>; preferences: Preferences;
+  /** All commits of the last days, seen or not. */
+  activity: Record<string, Moment[]>;
   /** When the projects were read last, in seconds. */
   readAt: number;
   pins: Record<string, PinCheck[]>; pinActions: PinActions;
-  onOpen: Open; onRefresh: () => void; onResize: Resize;
+  onOpen: Open; onChoose: () => void; onRefresh: () => void; onResize: Resize;
 }
 /** The first `limit` items; one more is not worth a button. */
 const first = <T,>(list: T[], limit: number, all = false) => all || list.length <= limit + 1 ? list : list.slice(0, limit);
@@ -43,7 +48,7 @@ const first = <T,>(list: T[], limit: number, all = false) => all || list.length 
 interface Item { project: Project; story: Story; reports: Report[]; watched: Change[] }
 interface Uncommitted { project: Project; changes: Change[]; reports: Report[] }
 
-export function HomePage({ projects, overviews, news, preferences, readAt, pins, pinActions, onOpen, onRefresh, onResize }: Props) {
+export function HomePage({ projects, overviews, news, activity, preferences, readAt, pins, pinActions, onOpen, onChoose, onRefresh, onResize }: Props) {
   const { t } = useTranslation();
   const page = useRef<HTMLElement>(null);
   const [limit, setLimit] = useState(STORIES_AT_ONCE);
@@ -71,33 +76,27 @@ export function HomePage({ projects, overviews, news, preferences, readAt, pins,
     items.sort((a, b) => b.story.day - a.story.day || b.story.to - a.story.to);
     return { items, open, quiet, busy, commits, cut };
   }, [projects, overviews, news, preferences]);
+  const lanes = useMemo(() => projects.map(({ id, name }) => ({ projectId: id, name, commits: activity[id] ?? [] })), [projects, activity]);
   const broken = projects.flatMap(project => { const error = overviews[project.id]?.error ?? news[project.id]?.error; return error ? [{ project, error }] : []; });
 
-  // Arrow keys only move here; a story opens with Enter.
-  useShortcuts((event, target) => {
-    if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || event.ctrlKey || event.altKey || event.metaKey || isTyping(target)) return;
-    const stops = [...page.current?.querySelectorAll<HTMLElement>('[data-stop]') ?? []];
-    const now = stops.indexOf(document.activeElement as HTMLElement);
-    const next = stops[now < 0 ? 0 : now + (event.key === 'ArrowDown' ? 1 : -1)];
-    event.preventDefault();
-    next?.focus();
-    next?.scrollIntoView({ block: 'nearest' });
-  });
+  useStops(page);
 
   const days = [...Map.groupBy(items.slice(0, limit), item => item.story.day)];
   const active = new Set(items.map(item => item.project.id)).size;
   return <main className="page" ref={page}>
     <header className="page-head">
       <div className="page-title"><h1>{t('news.title')}</h1>
-        <p className="facts"><span>{t('news.commits', { count: commits, formatted: number(commits), projects: t('news.projects', { count: active }) })}</span><span>{t('news.readAt', { time: time(readAt) })}</span></p></div>
+        <p className="facts">{projects.length > 0 && <span>{t('news.commits', { count: commits, formatted: number(commits), projects: t('news.projects', { count: active }) })}</span>}<span>{t('news.readAt', { time: time(readAt) })}</span></p></div>
+      <IconButton label={t('newsChoice.title')} onClick={onChoose}><SlidersHorizontal size={16} /></IconButton>
       <IconButton label={t('refresh')} className={Object.values(overviews).some(o => o.busy) ? 'is-busy' : ''} onClick={onRefresh}><RefreshCw size={16} /></IconButton>
     </header>
     <div className="news" style={paneStyle(preferences.panes, 'watched')}>
       <div className="feed">
         {projects.map(project => <PinAlerts key={project.id} {...{ project, ...pinActions }} checks={pins[project.id]} named onOpen={selection => onOpen(project.id, { selection })} />)}
         {broken.map(({ project, error }) => <Message key={project.id} tone="error"><strong>{project.name}:</strong> {t(`error.${error}`)}</Message>)}
+        <DayView lanes={lanes} trend={ACTIVITY_DAYS} note={t('day.all')} onOpen={onOpen} />
         {busy > 0 && <Message>{t('news.loading', { count: busy })}</Message>}
-        {!busy && !items.length && !open.length && !broken.length && <Message>{t('news.nothing')}</Message>}
+        {!busy && !items.length && !open.length && !broken.length && <Message>{t(projects.length ? 'news.nothing' : 'news.allHidden')}</Message>}
         {open.length > 0 && <section><h2 className="feed-day">{t('news.uncommitted')}</h2><div className="open-work">{open.map(entry => <OpenWork key={entry.project.id} {...entry} onOpen={onOpen} />)}</div></section>}
         {days.map(([day, list]) => <section key={day}><h2 className="feed-day">{dayTitle(list[0].story.to)}</h2>{list.map(item => <StoryCard key={item.story.key} {...item} onOpen={onOpen} />)}</section>)}
         {items.length > limit && <Button onClick={() => setLimit(limit + STORIES_AT_ONCE)}>{t('showMore', { count: Math.min(STORIES_AT_ONCE, items.length - limit) })}</Button>}
