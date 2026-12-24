@@ -77,3 +77,7 @@ The Rust tests need `git` to set up their trial repositories; the app does not.
 | `crates/repo-reader` | Reads repositories: overview, history, comparison |
 | `src-tauri` | The app window, its settings file, and opening files in other programs |
 | `src` | The interface (React); texts are in `src/i18n/locales`, one file per language |
+
+## License
+
+[MIT](LICENSE)
