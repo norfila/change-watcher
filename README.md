@@ -39,7 +39,7 @@ The files are not signed, so Windows may warn before the first start. The app ne
 **macOS** (14.5 or newer, Apple silicon and Intel), from version 0.3.0 on:
 
 1. Open the `.dmg` and drag Change Watcher into the Applications folder.
-2. Start it. macOS blocks the first start, because the app is not registered with Apple.
+2. Start it. macOS blocks the first start, because the app is not registered with Apple. Click **Done**, not **Move to Trash**.
 3. Open System Settings → Privacy & Security, scroll down and click **Open Anyway**. This is needed once for each version you download.
 
 It was tried on macOS 27 with Apple silicon, but not on an Intel Mac or an older macOS. Linux has not been built or tested.
