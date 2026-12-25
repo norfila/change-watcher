@@ -38,11 +38,13 @@ interface Props {
   /** Both are missing when a fixed number of days is shown, because ticking off has no effect there. */
   onSeen?: (change: Change) => void;
   onForget?: (path?: string) => void;
+  /** Said instead of "nothing new" when there are no files. */
+  empty?: string;
 }
 
 export function ChangesView(given: Props) {
   const { t } = useTranslation();
-  const { project, preferences, overview, selection, filter, onFilter, onForget, onView, counts } = given;
+  const { project, preferences, overview, selection, filter, onFilter, onForget, onView, counts, empty = t('nothingNew') } = given;
   const columns = useMemo(() => columnsFor(counts, preferences.hideZeros), [counts, preferences.hideZeros]);
   const props = { ...given, columns };
   const byFolder = preferences.files === 'tree';
@@ -95,14 +97,14 @@ export function ChangesView(given: Props) {
       {count > limitOf(name) && <Button onClick={() => setLimits({ ...limits, [name]: limitOf(name) + ROWS_AT_ONCE })}>{t('showMore', { count: Math.min(ROWS_AT_ONCE, count - limitOf(name)) })}</Button>}{end}</>}
   </section>;
 
-  if (!overview.changes.length && !skipped.length && !wanted) return <Message>{t('nothingNew')}</Message>;
+  if (!overview.changes.length && !skipped.length && !wanted) return <Message>{empty}</Message>;
   return <>
     <div className="list-tools"><label className="filter"><Search size={14} aria-hidden="true" /><span className="sr-only">{t('filter')}</span>
       <input type="search" value={filter} placeholder={t('filter')} onChange={event => onFilter(event.target.value)} /></label>
       {byFolder && <IconButton label={t(anyOpen ? 'fileView.fold' : 'fileView.unfold')} disabled={!allFolders.length} onClick={() => setOpen(allFolders, !anyOpen)}>{anyOpen ? <ChevronsDownUp size={16} /> : <ChevronsUpDown size={16} />}</IconButton>}
       <Segmented label={t('fileView.label')} value={preferences.files} onChange={onView} options={[{ value: 'list', label: t('fileView.list'), icon: <List size={16} aria-hidden="true" /> }, { value: 'tree', label: t('fileView.tree'), icon: <FolderTree size={16} aria-hidden="true" /> }]} />
     </div>
-    {!overview.changes.length ? <Message>{t('nothingNew')}</Message>
+    {!overview.changes.length ? <Message>{empty}</Message>
       : !matches.length && !skipped.length && <Message>{t('noMatch')}</Message>}
     {byFolder && <ul className="tree">{treeShown.map((row, index) => row.kind === 'file'
       ? <ChangeRow key={row.file.path} change={row.file} depth={row.depth} tabStop={row.file.path === tabStop} {...props} />

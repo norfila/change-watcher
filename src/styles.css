@@ -99,8 +99,12 @@ svg { flex-shrink: 0; }
 .tabs > button:hover { color: var(--text); }
 .tabs > button[aria-current] { border-color: var(--accent); color: var(--text); font-weight: 600; }
 .tabs-end { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex: 1; min-width: 0; padding: 4px 0; }
-.tabs-end .facts { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
-.tabs-end .app-select { flex-shrink: 0; }
+.tabs-end .facts { flex: 0 1000 auto; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+/* Gets shorter when room is short, but only after the numbers before it. */
+.tabs-end .app-select { flex-shrink: 1; }
+.open-only { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 3px 9px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--secondary); font-size: 13px; white-space: nowrap; }
+.open-only:hover { background: var(--surface); color: var(--text); }
+.open-only[aria-pressed='true'] { border-color: transparent; background: var(--amber-bg); color: var(--amber); }
 .columns { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--list, minmax(min(320px, 45%), 2fr)) 0 minmax(0, 3fr); }
 .columns.is-wide, .columns.is-expanded { grid-template-columns: minmax(0, 1fr); }
 .columns.is-expanded .list { display: none; }

@@ -7,7 +7,7 @@ import { perDay, stretchesOf, workDays } from './day.ts';
 import { areaOf, dayOf, groupIntoBlocks } from './history.ts';
 import { backAndForth, placeTiles, tilesOf } from './map.ts';
 import { commitAt, commitLabels, foldUnchanged, sideBySide } from './rows.ts';
-import { forgetUnread, openedFile, receipt, seenAll, seenFile, settled } from './seen.ts';
+import { canMarkAll, forgetUnread, openedFile, receipt, seenAll, seenFile, settled } from './seen.ts';
 import { newEntries, plain, shortSubject, storiesOf } from './news.ts';
 import { drawGraph } from './graph.ts';
 import { foldersOf, treeRows } from './tree.ts';
@@ -150,6 +150,17 @@ test('marking all says honestly what was opened and keeps skipped rules', () => 
   assert.deepEqual(seenAll(opened, overviewOf(), 7, isRule).unread, {});
   assert.deepEqual(forgetUnread(seen, 'Rules/skipped.md').unread, {});
   assert.deepEqual(seenFile(seen, overviewOf(skipped), skipped).unread, {});
+});
+
+test('marking all is possible exactly as long as something is new', () => {
+  const nothing = { ...overviewOf(), commits: 0 };
+  assert.equal(canMarkAll(nothing), false);
+  assert.equal(canMarkAll({ ...nothing, uncommitted: 3, seenOpen: ['open.md'] }), false, 'uncommitted, but marked already');
+  assert.equal(canMarkAll({ ...nothing, changes: [changed('a.md')] }), true);
+  assert.equal(canMarkAll({ ...nothing, commits: 2 }), true, 'two commits that cancel each other out');
+  assert.equal(canMarkAll({ ...nothing, startLost: true }), true, 'a new starting point is needed');
+  const overview = overviewOf(changed('a.md', { uncommitted: true }));
+  assert.equal(canMarkAll(settled(overview, 1, seenAll(fresh, overview, 5, isRule))), false);
 });
 
 test('a ticked file is gone before the project has been read again', () => {

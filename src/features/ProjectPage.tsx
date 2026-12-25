@@ -10,7 +10,7 @@ import { Splitter, paneStyle } from '../components/Splitter.tsx';
 import type { Resize } from '../components/Splitter.tsx';
 import { needsLook } from '../lib/usePins.ts';
 import type { PinCheck } from '../lib/usePins.ts';
-import { isOpened } from '../lib/seen.ts';
+import { canMarkAll, isOpened, seenUpTo } from '../lib/seen.ts';
 import { openNeighbour, useListKeys } from '../lib/shortcuts.ts';
 import { useLoad, type Loaded } from '../lib/useLoad.ts';
 import { BranchNote } from './BranchNote.tsx';
@@ -48,13 +48,17 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
   const [filter, setFilter] = useState(first.filter ?? '');
   const list = useRef<HTMLDivElement>(null);
 
-  const days = start === 'seen' ? null : Number(start);
-  const chosen = useLoad<Overview | null>(async () => days === null ? null : backend.overview(project.id, days), `${refresh} ${start}`, start, `overview ${project.id}`);
+  const all = sinceLook?.data;
+  // Uncommitted work is what came after the newest commit, so that one has to be known first.
+  const onlyOpen = start === 'open', waiting = onlyOpen && !all;
+  const since = start === 'seen' ? project.seen : onlyOpen ? seenUpTo(all?.head ?? null) : Number(start);
+  const startKey = onlyOpen ? `open ${all?.head}` : start;
+  const chosen = useLoad<Overview | null>(async () => start === 'seen' ? null : backend.overview(project.id, since), waiting ? null : `${refresh} ${startKey}`, start, `overview ${project.id}`);
   // Counted after the list is there, because it takes longer.
-  const removed = useLoad(() => backend.removedLines(project.id, days ?? project.seen), `${refresh} ${start} ${project.seen.at} ${project.seen.commit}`, `${start} ${project.seen.at}`, `removed ${project.id}`);
+  const removed = useLoad(() => backend.removedLines(project.id, since), waiting ? null : `${refresh} ${startKey} ${project.seen.at} ${project.seen.commit}`, `${start} ${project.seen.at}`, `removed ${project.id}`);
   const recent = useLoad(() => backend.recent(project.id, Number(range)), `${refresh} ${range}`, range, `recent ${project.id}`);
   const unseen = useMemo(() => new Set(sinceLook?.data?.changes.map(change => change.path)), [sinceLook?.data]);
-  const overview = days === null ? sinceLook ?? { data: null, error: null, busy: true } : chosen;
+  const overview = start === 'seen' || waiting ? sinceLook ?? { data: null, error: null, busy: true } : chosen;
   const { data } = overview;
   // If the chosen branch is gone, or the folder is on it by now, the folder is shown again.
   const branches = useLoad(() => backend.branches(project.id), `${refresh}`, project.id, 'branches');
@@ -64,9 +68,11 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
   const onBranch = (path: string) => { const change = work.data?.changes.find(change => change.path === path); return branch && work.data && change ? selectOnBranch(change, branch.name, here, work.data) : null; };
   // The branch may have new commits since the file was picked.
   const selection = picked?.origin.kind === 'branch' ? onBranch(picked.path) : picked;
-  // Everything since the last look is marked, so that is what has to be on the screen.
-  const sinceSeen = view === 'changes' && days === null && !branch;
-  const canMark = sinceSeen && !filter.trim();
+  const sinceSeen = view === 'changes' && start === 'seen' && !branch;
+  // Works in every view and always marks everything since the last look. That can be more than the list shows, so the button says how much.
+  const canMark = !branch && !!all && canMarkAll(all);
+  const unmarked = all?.changes.length ?? 0;
+  const showStart = (value: string) => { setStart(value); setSelection(null); };
   const close = () => { setSelection(null); setExpanded(false); };
   function showBranch(id: string) { setBranchId(id); setView('changes'); setFilter(''); close(); }
   useListKeys({ list: () => list.current, selected: selection !== null, onClose: close });
@@ -76,7 +82,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
     mark();
   }
   // Exactly what opens with a click, so that the list has the numbers of the comparison.
-  const { seen } = project;
+  const seen = useMemo(() => onlyOpen ? { ...project.seen, unread: {} } : project.seen, [project.seen, onlyOpen]);
   const [sides, sidesKey] = useMemo(() => {
     if (branch) {
       const sides = (work.data?.changes ?? []).slice(0, FILES_COUNTED).map(({ path, oldPath }): Since => ({ path, oldPath, base: work.data!.base, to: work.data!.tip }));
@@ -115,16 +121,19 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
       <IconButton label={t('pins.title')} onClick={() => onPin({ text: '', path: null })}><Pin size={16} /></IconButton>
       <IconButton label={t('remove.action')} onClick={onRemove}><Trash2 size={16} /></IconButton>
       <IconButton label={t('refresh')} className={overview.busy || (branch && work.busy) ? 'is-busy' : ''} onClick={onRefresh}><RefreshCw size={16} /></IconButton>
-      <Button primary disabled={!data || !canMark} title={canMark ? undefined : branch ? t('branch.markAll', { here }) : t('markAllWhere')} onClick={() => { if (data) onSeenAll(data); close(); }}><CheckCheck size={16} aria-hidden="true" />{t('markAll')}</Button>
+      <Button primary disabled={!canMark} title={branch ? t('branch.markAll', { here }) : canMark ? t('markAllHint') : undefined} onClick={() => { if (all) onSeenAll(all); if (sinceSeen) close(); }}><CheckCheck size={16} aria-hidden="true" />
+        {branch || !all || (canMark && !unmarked) ? t('markAll') : canMark ? t('markAllCount', { count: unmarked, formatted: number(unmarked) }) : t('allSeen')}</Button>
     </header>
     <nav className="tabs" aria-label={t('tab.label')}>
       {VIEWS.map(name => <button key={name} type="button" aria-current={view === name || undefined} onClick={() => { setView(name); setSelection(null); if (name !== 'changes') setBranchId(''); }}>{t(`tab.${name}`)}</button>)}
       <span className="tabs-end">{branch
         ? work.data && <span className="facts"><span>{t('summary.files', { count: work.data.changes.length })}</span><span>{t('summary.commits', { count: work.data.commits })}</span></span>
         : view === 'changes'
-        ? <><span className="facts">{data && <><span>{t('summary.files', { count: data.changes.length, })}</span><span>{t('summary.commits', { count: data.commits })}</span>{data.uncommitted > 0 && <span><i className="open-dot" aria-hidden="true" />{t('summary.uncommitted', { count: data.uncommitted, formatted: number(data.uncommitted) })}</span>}</>}</span>
-          <Select label={t('start.label')} value={start} onChange={value => { setStart(value); setSelection(null); }} options={[
-            { value: 'seen', label: project.seen.at ? t('start.seen', { date: dateTime(project.seen.at) }) : t('start.never') }, lastDays(1), lastDays(7), lastDays(30)]} /></>
+        ? <><span className="facts">{data && !onlyOpen && <><span>{t('summary.files', { count: data.changes.length, })}</span><span>{t('summary.commits', { count: data.commits })}</span></>}</span>
+          {data && data.uncommitted > 0 && <button type="button" className="open-only" aria-pressed={onlyOpen} title={t(onlyOpen ? 'openOnly.back' : 'openOnly.show')} onClick={() => { setFilter(''); showStart(onlyOpen ? 'seen' : 'open'); }}>
+            <i className="open-dot" aria-hidden="true" />{t('summary.uncommitted', { count: data.uncommitted, formatted: number(data.uncommitted) })}</button>}
+          <Select label={t('start.label')} value={start} onChange={showStart} options={[
+            { value: 'seen', label: project.seen.at ? t('start.seen', { date: dateTime(project.seen.at) }) : t('start.never') }, { value: 'open', label: t('start.open') }, lastDays(1), lastDays(7), lastDays(30)]} /></>
         : view !== 'graph' && <Select label={t('recent.range')} value={range} onChange={setRange} options={[7, 14, 30].map(lastDays)} />}</span>
     </nav>
     {pins?.some(needsLook) && <div className="pin-alerts"><PinAlerts {...{ project, ...pinActions }} checks={pins} onOpen={lost => { setView('changes'); setBranchId(''); setSelection(lost); }} /></div>}
@@ -141,7 +150,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
           ? overview.error ? <Message tone="error">{t(`error.${overview.error}`)}</Message>
             : !data ? <Loading />
             : <>{data.startLost && <Message tone="note">{t('startLost')}</Message>}
-              <ChangesView {...{ project, preferences, selection, onStar, filter }} counts={counts.data} onView={files => onPreference({ files })} overview={data} onFilter={setFilter} onSelect={setSelection}
+              <ChangesView key={onlyOpen ? 'open' : 'all'} {...{ project: { ...project, seen }, preferences, selection, onStar, filter }} empty={onlyOpen ? t('openOnly.none') : undefined} counts={counts.data} onView={files => onPreference({ files })} overview={data} onFilter={setFilter} onSelect={setSelection}
                 onSeen={sinceSeen ? change => leave(change.path, () => onSeenFile(data, change)) : undefined}
                 onForget={sinceSeen ? path => path === undefined ? onForget() : leave(path, () => onForget(path)) : undefined} /></>
           : view === 'graph' ? <GraphView projectId={project.id} refresh={refresh} uncommitted={data?.uncommitted ?? 0} lastLook={project.seen.commit} />
@@ -153,7 +162,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
           : <RecentView recent={recent.data} selection={selection} onSelect={setSelection} />}
       </div>
       {!wide && shape !== 'is-expanded' && <Splitter pane={pane} onResize={onResize} />}
-      {!wide && <ComparePane projectId={project.id} selection={selection} sinceLastLook={view !== 'map' && start === 'seen' && project.seen.at !== null} refresh={refresh}
+      {!wide && <ComparePane projectId={project.id} selection={selection} startName={view === 'changes' && onlyOpen ? 'compare.committed' : view !== 'map' && start === 'seen' && project.seen.at !== null ? 'compare.seen' : 'compare.start'} refresh={refresh}
         layout={preferences.layout} onLayout={layout => onPreference({ layout })} commitNames={preferences.commitNames} onCommitNames={commitNames => onPreference({ commitNames })} life={preferences.fileLife} onLife={fileLife => onPreference({ fileLife })} cutLater={view !== 'map' && selection?.origin.kind === 'start' && (removed.data?.[selection.path] ?? 0) > 0} expanded={expanded} onExpand={() => setExpanded(!expanded)} onClose={close} openKey={openKey} onPin={onPin} onOpened={() => selection && onOpened(selection.path, opened)} />}
     </div>
   </main>;

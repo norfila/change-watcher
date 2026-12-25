@@ -52,7 +52,9 @@ function sidesFor(choice: string, { path, oldPath, origin }: Selection, history:
 }
 
 interface Props {
-  projectId: string; selection: Selection; sinceLastLook: boolean; refresh: number;
+  projectId: string; selection: Selection; refresh: number;
+  /** What the start of the comparison is called. */
+  startName: 'compare.seen' | 'compare.start' | 'compare.committed';
   layout: Layout; onLayout: (layout: Layout) => void; commitNames: boolean; onCommitNames: (shown: boolean) => void; life: boolean; onLife: (shown: boolean) => void; expanded: boolean; onExpand: () => void; onClose: () => void;
   /** Set while it is still to be noted that this file was opened. */
   openKey: string | null; onOpened: () => void;
@@ -68,7 +70,7 @@ export function ComparePane({ selection, ...props }: Omit<Props, 'selection'> & 
   return <Compare key={key} selection={selection} {...props} />;
 }
 
-function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayout, commitNames, onCommitNames, life, onLife, expanded, onExpand, onClose, openKey, onOpened, onPin, cutLater }: Props) {
+function Compare({ projectId, selection, startName, refresh, layout, onLayout, commitNames, onCommitNames, life, onLife, expanded, onExpand, onClose, openKey, onOpened, onPin, cutLater }: Props) {
   const { t } = useTranslation();
   const { path, origin } = selection;
   const [choice, setChoice] = useState<string>(origin.kind);
@@ -82,7 +84,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
   const only = choice === 'commit' && origin.kind === 'commit' ? { commit: origin.id, subject: origin.subject } : versions.find(({ commit }) => ONLY + commit === choice);
 
   const options = useMemo(() => [
-    ...(origin.kind === 'start' ? [{ value: 'start', label: t(origin.base === null ? 'compare.none' : origin.unreadSince !== null ? 'compare.unread' : origin.brief ? 'compare.brief' : sinceLastLook ? 'compare.seen' : 'compare.start') }] : []),
+    ...(origin.kind === 'start' ? [{ value: 'start', label: t(origin.base === null ? 'compare.none' : origin.unreadSince !== null ? 'compare.unread' : origin.brief ? 'compare.brief' : startName) }] : []),
     ...(origin.kind === 'commit' ? [{ value: 'commit', label: t('compare.commit', { subject: origin.subject }) }] : []),
     ...(origin.kind === 'pin' ? [{ value: 'pin', label: t('pins.last') }] : []),
     ...(origin.kind === 'branch' ? [{ value: 'branch', label: origin.apart ? t('branch.newest', { here: origin.here }) : t('branch.split') }, { value: 'here', label: t('branch.folder', { here: origin.here }) }] : []),
@@ -90,7 +92,7 @@ function Compare({ projectId, selection, sinceLastLook, refresh, layout, onLayou
     { value: 'previous', label: t('compare.previous') },
     ...(history.data?.versions ?? []).filter(v => !v.deleted).map(v => ({ value: v.commit, label: `${dateTime(v.time)} · ${v.subject}` })),
     { value: 'nothing', label: t('compare.nothing') },
-  ], [t, origin, sinceLastLook, history.data, choice]);
+  ], [t, origin, startName, history.data, choice]);
 
   const data = useUnchanged(comparison.data);
   const nowLabel = origin.kind === 'branch' ? origin.name : t('compare.now');

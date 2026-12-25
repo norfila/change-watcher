@@ -17,6 +17,12 @@ export function seenAll(seen: Seen, overview: Overview, now: number, watched: (c
   return { at: now, commit: overview.head, files, opened: {}, unread };
 }
 
+/** Whether "Mark all as seen" would change anything. Commits can be new without a file that differs, for example when one took back the other. */
+export const canMarkAll = ({ changes, commits, startLost }: Overview) => changes.length > 0 || commits > 0 || startLost;
+
+/** As if everything up to this commit was seen and nothing after it, so that only uncommitted work is new, ticked off or not. */
+export const seenUpTo = (commit: string | null): Seen => ({ at: 1, commit, files: {}, opened: {}, unread: {} });
+
 /** What "Mark all as seen" is about to let through. */
 export function receipt(seen: Seen, overview: Overview, watched: (change: Change) => boolean) {
   const closed = overview.changes.filter(change => !isOpened(seen, change));

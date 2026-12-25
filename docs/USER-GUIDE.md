@@ -10,7 +10,8 @@ What each part of Change Watcher shows and how it counts. For a short overview, 
 
 ## Changes in a project
 
-- **Since you last marked it as seen:** many commits to one file become one comparison. "Mark all as seen" sets a new starting point and says how many of the files you had opened. Watched files you never opened stay listed, compared with the version from before.
+- **Since you last marked it as seen:** many commits to one file become one comparison. "Mark all as seen" sets a new starting point and says how many of the files you had opened. It works in every view and always marks everything that is new, not only what is listed; the button has the number, and you can undo it. Watched files you never opened stay listed, compared with the version from before.
+- **What is not committed:** click the number with the amber dot to see only the files that are not committed yet, compared with the last commit. Files you already marked as seen are included.
 - **As a list or by folder:** the list has watched files (rules, skills and what you star) at the top; the folder view shows where each file is.
 - **Lines per file:** the list has the same numbers as the comparison, such as `+12 −3`. A zero is left out. All of a new file counts as added; the comparison says if lines were removed from it later, and shows its first version.
 - **What happened to a file:** a letter at the end of the row, as in Visual Studio Code: `A` added, `D` deleted, `R` renamed or moved. A file without a letter was changed. `AD` was created and deleted since you last looked; its last text can still be read. The settings can turn off the coloured names and bring back `+0` and `−0`.
