@@ -27,14 +27,22 @@ The contents of files that usually hold keys or passwords are never shown. [How 
 
 ## Install
 
-For 64-bit Windows, from the [Releases page](https://github.com/norfila/change-watcher/releases):
+From the [Releases page](https://github.com/norfila/change-watcher/releases).
+
+**Windows** (64-bit):
 
 - **Installer** (`-setup.exe`): installs for your user account only, without administrator rights.
 - **Portable** (`-portable.zip`): unpack it anywhere and start `Change Watcher.exe`. Settings are still kept in your user profile.
 
 The files are not signed, so Windows may warn before the first start. The app needs Microsoft's WebView2, which Windows 11 includes; if it is missing, the app says where to get it.
 
-There is no download for macOS yet, but the app [builds from source](#build-from-source) there. It was tried on macOS 27 with Apple silicon: adding folders, the views and the settings work; opening files in other programs has not been tried yet. Linux has not been built or tested.
+**macOS** (14.5 or newer, Apple silicon and Intel), from the version after 0.2.0 on:
+
+1. Open the `.dmg` and drag Change Watcher into the Applications folder.
+2. Start it. macOS blocks the first start, because the app is not registered with Apple.
+3. Open System Settings → Privacy & Security, scroll down and click **Open Anyway**. This is needed once for each version you download.
+
+It was tried on macOS 27 with Apple silicon, but not on an Intel Mac or an older macOS. Linux has not been built or tested.
 
 ## Build from source
 
@@ -45,8 +53,10 @@ npm install
 npm run desktop          # start for development
 npm run desktop:build    # build the program and an installer
 npm run desktop:build -- --no-bundle    # only the program, in target/release
-npm run release          # Windows: the files for the Releases page, in target/publish/files
+npm run release          # Windows and macOS: the files for the Releases page, in target/publish/files
 ```
+
+On macOS, `npm run release` needs Rust's parts for both kinds of processor: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`.
 
 Checks:
 

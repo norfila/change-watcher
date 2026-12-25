@@ -4,6 +4,7 @@
 
 ### Added
 - The number of uncommitted files is a button now: it shows only those files, compared with the last commit, also when they were marked as seen before.
+- A download for macOS 14.5 or newer, for Apple silicon and Intel. The Intel part has not been tried on a real Mac yet.
 
 ### Changed
 - "Mark all as seen" works in every view, whatever is chosen under "Compare with" or typed as a filter. It says how many files it marks, and is off when there is nothing new.
