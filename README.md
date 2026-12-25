@@ -36,7 +36,7 @@ From the [Releases page](https://github.com/norfila/change-watcher/releases).
 
 The files are not signed, so Windows may warn before the first start. The app needs Microsoft's WebView2, which Windows 11 includes; if it is missing, the app says where to get it.
 
-**macOS** (14.5 or newer, Apple silicon and Intel), from the version after 0.2.0 on:
+**macOS** (14.5 or newer, Apple silicon and Intel), from version 0.3.0 on:
 
 1. Open the `.dmg` and drag Change Watcher into the Applications folder.
 2. Start it. macOS blocks the first start, because the app is not registered with Apple.
