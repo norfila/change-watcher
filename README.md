@@ -42,7 +42,7 @@ The files are not signed, so Windows may warn before the first start. The app ne
 2. Start it. macOS blocks the first start, because the app is not registered with Apple. Click **Done**, not **Move to Trash**.
 3. Open System Settings → Privacy & Security, scroll down and click **Open Anyway**. This is needed once for each version you download.
 
-It was tried on macOS 27 with Apple silicon, but not on an Intel Mac or an older macOS. Linux has not been built or tested.
+It was tried on macOS 27 with Apple silicon, but not on an Intel Mac or an older macOS. There is no download for Linux yet.
 
 ## Build from source
 
@@ -53,10 +53,10 @@ npm install
 npm run desktop          # start for development
 npm run desktop:build    # build the program and an installer
 npm run desktop:build -- --no-bundle    # only the program, in target/release
-npm run release          # Windows and macOS: the files for the Releases page, in target/publish/files
+npm run release          # the files for the Releases page, for your system, in target/publish/files
 ```
 
-On macOS, `npm run release` needs Rust's parts for both kinds of processor: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`.
+On macOS, `npm run release` needs Rust's parts for both kinds of processor: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. On Linux it makes a package for Debian and Ubuntu.
 
 Checks:
 

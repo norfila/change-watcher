@@ -1,5 +1,6 @@
 // Builds what is offered for download, for the system it runs on: npm run release
 // Windows: an installer and a portable zip. macOS: a disk image for Apple silicon and Intel.
+// Linux: a package for Debian and Ubuntu, for the kind of processor it is built on.
 // All of them contain the license texts of everything that is built in.
 // The result is in target/publish/files. Nothing is uploaded.
 import { execFileSync, execSync } from 'node:child_process';
@@ -7,12 +8,13 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
-const MAC = process.platform === 'darwin';
-if (!MAC && (process.platform !== 'win32' || process.arch !== 'x64')) throw new Error('This builds the files for Windows on x64 or for macOS and has to run there.');
-const TARGETS = MAC ? ['aarch64-apple-darwin', 'x86_64-apple-darwin'] : ['x86_64-pc-windows-msvc'];
+const MAC = process.platform === 'darwin', LINUX = process.platform === 'linux';
+const TARGETS = MAC ? ['aarch64-apple-darwin', 'x86_64-apple-darwin']
+  : { 'win32 x64': ['x86_64-pc-windows-msvc'], 'linux x64': ['x86_64-unknown-linux-gnu'], 'linux arm64': ['aarch64-unknown-linux-gnu'] }[`${process.platform} ${process.arch}`];
+if (!TARGETS) throw new Error('This builds the files for Windows on x64, for macOS or for Linux on x64 or ARM, and has to run there.');
 const root = resolve(import.meta.dirname, '..');
 const work = join(root, 'target', 'publish'), licenses = join(work, 'licenses'), files = join(work, 'files');
-const built = MAC ? join(work, 'universal-apple-darwin', 'release') : join(work, 'release'), bundles = join(built, 'bundle', MAC ? 'dmg' : 'nsis');
+const built = MAC ? join(work, 'universal-apple-darwin', 'release') : join(work, 'release'), bundles = join(built, 'bundle', MAC ? 'dmg' : LINUX ? 'deb' : 'nsis');
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 const run = (program, args, options = {}) => execFileSync(program, args, { cwd: root, encoding: 'utf8', maxBuffer: 1e9, ...options });
 const NAMED = /^(licen[cs]e|copying|notice|unlicense|copyright)([-_.]|$)/i;
@@ -55,7 +57,7 @@ function collectLicenses() {
   for (const { name, version, texts } of packages) for (const { name: file, text } of texts) users.set(text, [...(users.get(text) ?? []), `${name} ${version} (${file})`]);
   const line = '='.repeat(78);
   writeFileSync(join(licenses, 'THIRD-PARTY-LICENSES.txt'), [
-    'Change Watcher is built with the packages listed here. Where a package offers a choice', 'of licenses, all of them are included. The Rust standard library has a file of its', MAC ? 'own beside this one.' : 'own beside this one, and the installer was made with NSIS (https://nsis.sourceforge.io).', '',
+    'Change Watcher is built with the packages listed here. Where a package offers a choice', 'of licenses, all of them are included. The Rust standard library has a file of its', MAC || LINUX ? 'own beside this one.' : 'own beside this one, and the installer was made with NSIS (https://nsis.sourceforge.io).', '',
     ...packages.map(({ name, version, license }) => `${name} ${version}: ${license}`), '',
     ...[...users].flatMap(([text, names]) => [line, ...names, line, '', text, '']),
   ].join('\n'));
@@ -71,7 +73,7 @@ function neutralPaths() {
     CARGO_ENCODED_RUSTFLAGS: [[homedir(), '/home'], [cargo, '/cargo'], [root, '/change-watcher']].map(([path, name]) => `--remap-path-prefix=${path}=${name}`).join('\x1f'),
     // For the C code of libgit2; quoted, because the path may contain spaces.
     CC_SHELL_ESCAPED_FLAGS: '1',
-    ...(MAC ? { CFLAGS: `"-ffile-prefix-map=${cargo}=/cargo"` } : { CFLAGS_x86_64_pc_windows_msvc: `"/d1trimfile:${cargo}\\"`.replaceAll('\\', '\\\\') }),
+    ...(MAC || LINUX ? { CFLAGS: `"-ffile-prefix-map=${cargo}=/cargo"` } : { CFLAGS_x86_64_pc_windows_msvc: `"/d1trimfile:${cargo}\\"`.replaceAll('\\', '\\\\') }),
   };
 }
 
@@ -86,7 +88,7 @@ collectLicenses();
 const resources = Object.fromEntries(readdirSync(licenses).map(name => [`../target/publish/licenses/${name}`, `licenses/${name}`]));
 const build = (bundle, ...options) => run(process.execPath, [join(root, 'node_modules', '@tauri-apps', 'cli', 'tauri.js'), 'build', '--bundles', bundle, ...options, '--config', JSON.stringify({ bundle: { resources } })],
   { stdio: 'inherit', env: { ...process.env, CARGO_TARGET_DIR: work, ...neutralPaths() } });
-if (MAC) forMac(); else forWindows();
+if (MAC) forMac(); else if (LINUX) forLinux(); else forWindows();
 console.log(readdirSync(files).map(name => join('target', 'publish', 'files', name)).join('\n'));
 
 function forWindows() {
@@ -115,4 +117,12 @@ function forMac() {
   for (const kind of ['arm64', 'x86_64']) if (!kinds.includes(kind)) throw new Error(`The program has no part for ${kind}.`);
   const [image] = readdirSync(bundles).filter(name => name.endsWith('.dmg'));
   cpSync(join(bundles, image), join(files, `change-watcher-${version}-macos-universal.dmg`));
+}
+
+/** Runs on the system it was built on and newer ones, so an older Ubuntu is the better place to build it. */
+function forLinux() {
+  build('deb');
+  checkPaths(join(built, 'change-watcher'));
+  const [debian] = readdirSync(bundles).filter(name => name.endsWith('.deb'));
+  cpSync(join(bundles, debian), join(files, `change-watcher-${version}-linux-${process.arch}.deb`));
 }
