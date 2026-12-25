@@ -34,7 +34,7 @@ For 64-bit Windows, from the [Releases page](https://github.com/norfila/change-w
 
 The files are not signed, so Windows may warn before the first start. The app needs Microsoft's WebView2, which Windows 11 includes; if it is missing, the app says where to get it.
 
-Built and tested on Windows only. The code is meant to run on macOS and Linux too, but neither has been built or tested yet.
+There is no download for macOS yet, but the app [builds from source](#build-from-source) there. It was tried on macOS 27 with Apple silicon: adding folders, the views and the settings work; opening files in other programs has not been tried yet. Linux has not been built or tested.
 
 ## Build from source
 

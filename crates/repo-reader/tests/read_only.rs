@@ -701,8 +701,15 @@ fn scripts_are_only_opened_as_text() {
     for name in ["app.exe", "k.pem", ".env"] {
         assert_eq!(of(name).unwrap(), Opening::Other, "{name}");
     }
-    for path in ["../a.md", "", "C:/Windows/win.ini", "/etc/hosts"] {
+    for path in ["../a.md", "", "/etc/hosts"] {
         assert_eq!(of(path).unwrap_err().code, "outsideProject", "{path}");
+    }
+    // Only Windows has drive letters; elsewhere this names a file inside the project that is not there.
+    let drive = of("C:/Windows/win.ini");
+    if cfg!(windows) {
+        assert_eq!(drive.unwrap_err().code, "outsideProject");
+    } else {
+        assert_eq!(drive.unwrap(), Opening::Gone);
     }
 }
 
