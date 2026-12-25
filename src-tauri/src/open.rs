@@ -35,10 +35,16 @@ fn open_as_text(path: &Path) -> Result<()> {
     open_path(path, Some("TextEdit")).map_err(failed)
 }
 
-/// There is no text editor that every other system has.
+/// With the program that is set for plain text, because no text editor is on every other system.
+/// A browser would run the scripts in a web page, so then the file is only shown.
 #[cfg(not(any(windows, target_os = "macos")))]
 fn open_as_text(path: &Path) -> Result<()> {
-    show(path)
+    use gio::prelude::AppInfoExt;
+    let is_browser = |app: &gio::AppInfo| app.supported_types().iter().any(|kind| kind.starts_with("x-scheme-handler/http"));
+    match gio::AppInfo::default_for_type("text/plain", false).filter(|app| !is_browser(app)) {
+        Some(editor) => editor.launch(&[gio::File::for_path(path)], None::<&gio::AppLaunchContext>).map_err(|e| Error::new("notOpened", e.to_string())),
+        None => show(path),
+    }
 }
 
 fn failed(error: tauri_plugin_opener::Error) -> Error {

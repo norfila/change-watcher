@@ -47,10 +47,10 @@ The app never changes anything in a project, not even Git's own files.
 - The proof is a test that compares every file and time stamp of a repository, `.git` included, before and after all functions have run.
 - It starts another program only when you open a file from the right-click menu (`src-tauri/src/open.rs`). What you do in that program can of course change the file.
   - Known document types, images and code that can't run by itself open with the program your system has set for them.
-  - Scripts, unknown text files, and web pages, SVG and XML files, which can contain scripts, open in Notepad or TextEdit. On Linux they are only shown in their folder.
+  - Scripts, unknown text files, and web pages, SVG and XML files, which can contain scripts, open in Notepad, TextEdit or, on Linux, the program your system has set for plain text. If that is a web browser, they are only shown in their folder.
   - Programs, other unknown files and files that usually hold keys are only shown in their folder.
 - The window itself may only open the folder picker. Rust checks every file again before it opens it, and refuses files outside the project.
-- The app saves one settings file, in its own data folder (Windows: `%APPDATA%\io.github.norfila.change-watcher`, macOS: `~/Library/Application Support/io.github.norfila.change-watcher`). The system's web view, which draws the window, keeps its cache under `%LOCALAPPDATA%` or `~/Library`. A project that contains the settings folder can't be added. The only text from your files that it saves are the sentences you pin.
+- The app saves one settings file, in its own data folder (Windows: `%APPDATA%\io.github.norfila.change-watcher`, macOS: `~/Library/Application Support/io.github.norfila.change-watcher`, Linux: `~/.local/share/io.github.norfila.change-watcher`). The system's web view, which draws the window, keeps its cache under `%LOCALAPPDATA%`, `~/Library`, or `~/.local/share` and `~/.cache`. A project that contains the settings folder can't be added. The only text from your files that it saves are the sentences you pin.
 
 The contents of files that usually hold keys or passwords (`.kdbx`, `.pem`, `.env` and similar) are never shown or compared. If such a file is committed, libgit2 may read it to see whether it changed, as Git does.
 

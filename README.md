@@ -42,7 +42,14 @@ The files are not signed, so Windows may warn before the first start. The app ne
 2. Start it. macOS blocks the first start, because the app is not registered with Apple. Click **Done**, not **Move to Trash**.
 3. Open System Settings → Privacy & Security, scroll down and click **Open Anyway**. This is needed once for each version you download.
 
-It was tried on macOS 27 with Apple silicon, but not on an Intel Mac or an older macOS. There is no download for Linux yet.
+It was tried on macOS 27 with Apple silicon, but not on an Intel Mac or an older macOS.
+
+**Linux** (Ubuntu 24.04, Debian 13 or newer), from version 0.3.0 on:
+
+- `-linux-x64.deb` is for most computers, `-linux-arm64.deb` for those with an ARM processor.
+- Install it from the folder it is in, for example: `sudo apt install ./change-watcher-0.3.0-linux-x64.deb`
+
+It was tried on Ubuntu 26.04 with an ARM processor. The x64 version was only built, checked and started automatically.
 
 ## Build from source
 
