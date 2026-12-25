@@ -7,6 +7,7 @@
 
 ### Changed
 - "Mark all as seen" works in every view, whatever is chosen under "Compare with" or typed as a filter. It says how many files it marks, and is off when there is nothing new.
+- The numbers above the changes say "new" when they count from the time you last marked the project as seen, so that "0 commits" does not look like a total.
 
 ## [0.2.0] - 2026-12-24
 

@@ -129,7 +129,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, first, p
       <span className="tabs-end">{branch
         ? work.data && <span className="facts"><span>{t('summary.files', { count: work.data.changes.length })}</span><span>{t('summary.commits', { count: work.data.commits })}</span></span>
         : view === 'changes'
-        ? <><span className="facts">{data && !onlyOpen && <><span>{t('summary.files', { count: data.changes.length, })}</span><span>{t('summary.commits', { count: data.commits })}</span></>}</span>
+        ? <><span className="facts">{data && !onlyOpen && <><span>{t(start === 'seen' ? 'summary.newFiles' : 'summary.files', { count: data.changes.length })}</span><span>{t(start === 'seen' ? 'summary.newCommits' : 'summary.commits', { count: data.commits })}</span></>}</span>
           {data && data.uncommitted > 0 && <button type="button" className="open-only" aria-pressed={onlyOpen} title={t(onlyOpen ? 'openOnly.back' : 'openOnly.show')} onClick={() => { setFilter(''); showStart(onlyOpen ? 'seen' : 'open'); }}>
             <i className="open-dot" aria-hidden="true" />{t('summary.uncommitted', { count: data.uncommitted, formatted: number(data.uncommitted) })}</button>}
           <Select label={t('start.label')} value={start} onChange={showStart} options={[
