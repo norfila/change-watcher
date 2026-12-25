@@ -50,7 +50,7 @@ svg { flex-shrink: 0; }
 .sidebar { display: flex; flex-direction: column; gap: 6px; padding: 16px 12px; border-right: 1px solid var(--border); background: var(--panel); min-height: 0; }
 .sidebar nav { flex: 1; overflow-y: auto; margin: 0 -4px 8px; padding: 0 4px; }
 .sidebar h2 { margin: 16px 10px 6px; font-size: 12px; font-weight: 500; color: var(--secondary); }
-.nav { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-radius: var(--radius); }
+.nav { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-radius: var(--radius); background: var(--panel); }
 .nav > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav:hover { background: var(--surface); }
 .nav[aria-current] { background: var(--selection); color: var(--accent); font-weight: 600; }
@@ -111,9 +111,10 @@ svg { flex-shrink: 0; }
 .columns.is-split { grid-template-columns: var(--list, minmax(250px, 1fr)) 0 minmax(0, 3fr); }
 .list:focus { outline: 0; }
 .list { container: files / inline-size; overflow-y: auto; padding: 12px 12px 72px; min-width: 0; }
-/* What scrolls or sticks is drawn on a layer of its own. On Linux, text gets too thick on a layer without a background. */
-.list, .news, .watched, .pin-alerts { background: var(--bg); }
-.sidebar nav, .compare-body { background: var(--panel); }
+/* What scrolls is drawn on a layer of its own, which doesn't have the background of the area around it. On Linux, text gets
+   too thick there unless something inside has a background. `:where` lets every other rule win. */
+:where(.list, .news, .pin-alerts) > * { background: var(--bg); }
+:where(.sidebar nav, .compare-body, .modal, .notice, .app-select-list) > * { background: var(--panel); }
 
 .filter { display: flex; align-items: center; gap: 8px; padding: 0 10px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); color: var(--secondary); position: relative; }
 .filter:focus-within { border-color: var(--accent); }
