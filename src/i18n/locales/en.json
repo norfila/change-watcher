@@ -31,10 +31,11 @@
   "unread": { "note": "On {{date}} this file was marked as seen without being opened. It is compared with the version from before that.", "forget": "Take off this list", "clear": "Clear this list", "all": "The list", "forgotten": "{{name}} is done." },
   "keys": {
     "open": "Keyboard shortcuts (?)", "title": "Keyboard shortcuts", "noMarkAll": "“Mark all as seen” has no key on purpose, so that it stays a deliberate step.",
+    "ctrl": "Ctrl", "cmd": "Cmd",
     "move": { "keys": "↑ | ↓", "text": "Previous or next file, or commit in the graph" }, "fold": { "keys": "← | →", "text": "Fold or unfold the folder (when arranged by folder)" }, "seen": { "keys": "Enter", "text": "Mark as seen, go to the next file" },
     "step": { "keys": "F8 | Shift + F8", "text": "Next or previous change in the file" }, "commit": { "keys": "C", "text": "Details of the commit behind the chosen change" }, "scroll": { "keys": "Space | Shift + Space", "text": "Scroll the comparison" },
-    "star": { "keys": "S", "text": "Watch the file, or stop watching it" }, "pin": { "keys": "P", "text": "Pin the marked sentence" }, "filter": { "keys": "Ctrl + F", "text": "Filter files" },
-    "menu": { "keys": "Shift + F10", "text": "Open the file or show it in its folder (or right-click it)" }, "close": { "keys": "Esc", "text": "Close the comparison" }, "undo": { "keys": "Ctrl + Z", "text": "Undo, as long as the notice is shown" }, "help": { "keys": "?", "text": "Show this overview" }
+    "star": { "keys": "S", "text": "Watch the file, or stop watching it" }, "pin": { "keys": "P", "text": "Pin the marked sentence" }, "filter": { "keys": "{{mod}} + F", "text": "Filter files" },
+    "menu": { "keys": "Shift + F10", "text": "Open the file or show it in its folder (or right-click it)" }, "close": { "keys": "Esc", "text": "Close the comparison" }, "undo": { "keys": "{{mod}} + Z", "text": "Undo, as long as the notice is shown" }, "help": { "keys": "?", "text": "Show this overview" }
   },
   "undone": { "tag": "undone", "note": "After you marked this file as seen, its changes were undone.", "gone": "They were not committed back then, so the app can't show them." },
   "movedFrom": "Moved from {{path}}",

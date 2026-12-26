@@ -55,7 +55,7 @@ function CommitRow({ node, row, width, seen, onOpen }: { node: GraphNode; row: G
   const merge = node.parents.length > 1;
   const who = useWho()(node);
   const when = dateTime(node.time);
-  return <button type="button" className="graph-row" data-stop onClick={onOpen} title={[node.subject, `${when} · ${who}`, node.id.slice(0, 7)].join('\n')}>
+  return <button type="button" className="graph-row" data-stop tabIndex={0} onClick={onOpen} title={[node.subject, `${when} · ${who}`, node.id.slice(0, 7)].join('\n')}>
     <Lines row={row} width={width} kind={merge ? 'merge' : 'commit'} />
     <span className="graph-text">
       {node.labels.map(({ kind, name, current }) => {

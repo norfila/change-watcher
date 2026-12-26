@@ -66,7 +66,7 @@ function CommitItem({ commit, area, who, selection, onSelect }: Props & { commit
       <p className="commit-subject" title={commit.subject}>{shortSubject(commit.subject, area)}{commit.merge && <span className="tag">{t('recent.merge')}</span>}</p>
       {who && <p className="commit-facts">{who}</p>}
       <ul>{commit.files.slice(0, FILES_SHOWN).map(file => <li key={file.path} className="row">
-        <button type="button" className="row-main" aria-current={(selection?.path === file.path && selection.origin.kind === 'commit' && selection.origin.id === commit.id) || undefined}
+        <button type="button" className="row-main" tabIndex={0} aria-current={(selection?.path === file.path && selection.origin.kind === 'commit' && selection.origin.id === commit.id) || undefined}
           onClick={() => onSelect({ path: file.path, oldPath: file.oldPath, origin: { kind: 'commit', id: commit.id, subject: commit.subject } })}>
           <FileText size={13} aria-hidden="true" /><FileName path={file.path} within={area} /><StatusTag {...file} /><StatusLetter {...file} />
         </button>

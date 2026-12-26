@@ -35,7 +35,7 @@ What each part of Change Watcher shows and how it counts. For a short overview, 
 
 - **Open a file:** right-click a file to open it with its usual program or to show it in its folder. Scripts and web pages are only opened as text, so they can't run by accident.
 - **Your own names:** the pencil next to a project's name renames it in the app; the folder keeps its name.
-- **Keyboard:** arrow keys go through the files, Enter marks one as seen and opens the next, F8 jumps to the next change. `?` shows all keys.
+- **Keyboard:** arrow keys go through the files, Enter marks one as seen and opens the next, F8 jumps to the next change. `?` shows all keys. On a MacBook, hold `fn` for F8 and F10.
 - The borders between the panes can be dragged; a double-click resets them.
 
 ## It only reads

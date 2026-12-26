@@ -189,6 +189,8 @@ export function Select({ value, onChange, options, label, className = '', disabl
       aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
       className={`app-select ${open ? 'is-open' : ''} ${className}`}
       disabled={unavailable}
+      // Without it, a click on a Mac does not give the button the focus, and the keys go to the list behind it.
+      tabIndex={0}
       onClick={() => open ? setOpen(false) : show()}
       onKeyDown={onKeyDown}
     >

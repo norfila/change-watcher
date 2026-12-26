@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- macOS: a dropdown opened with the mouse listens to the arrow keys and Esc. Before, the arrow keys opened another file behind it, and Esc closed the comparison or the settings.
+- macOS: in the graph, the arrow keys go on from the commit you clicked, not from the top.
+- macOS: the overview of keys names Cmd instead of Ctrl, and Shift + F10 opens the menu of a file as it says.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

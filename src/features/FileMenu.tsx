@@ -6,6 +6,7 @@ import { ContextMenu } from '../components/ContextMenu.tsx';
 import type { MenuItem } from '../components/ContextMenu.tsx';
 import { backend } from '../lib/backend.ts';
 import { splitPath } from '../lib/format.ts';
+import { isMac, useShortcuts } from '../lib/shortcuts.ts';
 import type { Opening } from '../lib/types.ts';
 
 interface Target { id: string; path: string; x: number; y: number; opening: Opening; branch: boolean }
@@ -30,6 +31,14 @@ export function useFileMenu(onError: (error: unknown) => void) {
     const { clientX: x, clientY: y } = event;
     backend.opening(file.id, file.path).then(opening => setTarget({ ...file, x, y, opening }), onError);
   }
+
+  // Windows and Linux open the menu of the focused row with this key by themselves.
+  useShortcuts((event, target) => {
+    if (!isMac || event.key !== 'F10' || !event.shiftKey) return;
+    event.preventDefault();
+    const { left, bottom } = target.getBoundingClientRect();
+    target.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: left, clientY: bottom }));
+  });
 
   let menu = null;
   if (target) {

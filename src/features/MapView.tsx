@@ -50,7 +50,7 @@ export function MapView({ churn, unseen, preferences, selection, onSelect }: Pro
       <section className="again">
         <h3>{t('map.again')}</h3><p>{t('map.againHint')}</p>
         {!again.length && <p>{t('map.againNone')}</p>}
-        <ul>{shown.map(file => <li key={file.path} className="row"><button type="button" className="row-main" aria-current={selection?.path === file.path || undefined} onClick={() => onSelect(select(file))}>
+        <ul>{shown.map(file => <li key={file.path} className="row"><button type="button" className="row-main" tabIndex={0} aria-current={selection?.path === file.path || undefined} onClick={() => onSelect(select(file))}>
           <FileName path={file.path} within={folder} /><span className="again-count">{t('map.againCount', { count: file.again, formatted: number(file.again), commits: t('summary.commits', { count: file.againCommits }) })}</span></button></li>)}</ul>
         {again.length > shown.length && <button type="button" className="link" onClick={() => setMore(true)}>{t('showMore', { count: again.length - shown.length })}</button>}
       </section>

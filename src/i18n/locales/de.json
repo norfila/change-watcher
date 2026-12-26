@@ -31,10 +31,11 @@
   "unread": { "note": "Diese Datei wurde am {{date}} als gesehen markiert, ohne dass sie geöffnet war. Verglichen wird mit der Version davor.", "forget": "Aus dieser Liste nehmen", "clear": "Liste leeren", "all": "Die Liste", "forgotten": "{{name}} ist erledigt." },
   "keys": {
     "open": "Tastenkürzel (?)", "title": "Tastenkürzel", "noMarkAll": "„Alles als gesehen markieren“ hat absichtlich keine Taste, damit es ein bewusster Schritt bleibt.",
+    "ctrl": "Strg", "cmd": "Cmd",
     "move": { "keys": "↑ | ↓", "text": "Vorherige oder nächste Datei, im Graph Commit" }, "fold": { "keys": "← | →", "text": "Ordner zu- oder aufklappen (bei Anordnung nach Ordnern)" }, "seen": { "keys": "Enter", "text": "Als gesehen markieren, weiter zur nächsten Datei" },
     "step": { "keys": "F8 | Umschalt + F8", "text": "Nächste oder vorherige Änderung in der Datei" }, "commit": { "keys": "C", "text": "Details zum Commit der gewählten Änderung" }, "scroll": { "keys": "Leertaste | Umschalt + Leertaste", "text": "Im Vergleich blättern" },
-    "star": { "keys": "S", "text": "Datei beobachten oder nicht mehr beobachten" }, "pin": { "keys": "P", "text": "Markierten Satz anheften" }, "filter": { "keys": "Strg + F", "text": "Dateien filtern" },
-    "menu": { "keys": "Umschalt + F10", "text": "Datei öffnen oder im Ordner zeigen (oder Rechtsklick)" }, "close": { "keys": "Esc", "text": "Vergleich schließen" }, "undo": { "keys": "Strg + Z", "text": "Rückgängig, solange der Hinweis zu sehen ist" }, "help": { "keys": "?", "text": "Diese Übersicht zeigen" }
+    "star": { "keys": "S", "text": "Datei beobachten oder nicht mehr beobachten" }, "pin": { "keys": "P", "text": "Markierten Satz anheften" }, "filter": { "keys": "{{mod}} + F", "text": "Dateien filtern" },
+    "menu": { "keys": "Umschalt + F10", "text": "Datei öffnen oder im Ordner zeigen (oder Rechtsklick)" }, "close": { "keys": "Esc", "text": "Vergleich schließen" }, "undo": { "keys": "{{mod}} + Z", "text": "Rückgängig, solange der Hinweis zu sehen ist" }, "help": { "keys": "?", "text": "Diese Übersicht zeigen" }
   },
   "undone": { "tag": "rückgängig", "note": "Nachdem du diese Datei als gesehen markiert hast, wurden ihre Änderungen rückgängig gemacht.", "gone": "Sie waren damals nicht committet, daher kann die App sie nicht zeigen." },
   "movedFrom": "Verschoben von {{path}}",

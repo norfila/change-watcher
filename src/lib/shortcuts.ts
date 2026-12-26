@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
+/** Cmd takes the place of Ctrl there. */
+export const isMac = navigator.userAgent.includes('Macintosh');
+
 /** Listens for keys in the whole window. Dialogs and controls that use a key themselves come first. */
 export function useShortcuts(handle: (event: KeyboardEvent, target: HTMLElement) => void) {
   const latest = useRef(handle);
@@ -19,7 +22,7 @@ export const isTyping = (target: HTMLElement) => !!target.closest('input:not([ty
 const isControl = (target: HTMLElement) => !!target.closest('button, a, input, textarea');
 
 interface ListKeys {
-  /** The column with the files; its rows are `button.row-main`. */
+  /** The column with the files; its rows are `button.row-main`. They need a `tabIndex`, or a click on a Mac does not give them the focus. */
   list: () => HTMLElement | null;
   selected: boolean;
   onClose: () => void;
@@ -106,7 +109,7 @@ export function useListKeys({ list, selected, onClose }: ListKeys) {
   });
 }
 
-/** For lists that only open something with Enter: the arrow keys just move between the `data-stop` buttons. */
+/** For lists that only open something with Enter: the arrow keys just move between the `data-stop` buttons. Those that stay on the screen after a click need a `tabIndex`, see `ListKeys`. */
 export function useStops(container: RefObject<HTMLElement | null>) {
   useShortcuts((event, target) => {
     if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || event.ctrlKey || event.altKey || event.metaKey || isTyping(target)) return;
