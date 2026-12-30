@@ -21,7 +21,7 @@ More detail: [docs/USER-GUIDE.md](docs/USER-GUIDE.md)
 
 ## It only reads
 
-The app never changes anything in a project, not even Git's own files. A test compares every file and time stamp of a repository before and after all functions have run. The app does not go online. It saves one settings file, in its own data folder.
+The app never changes anything in a project, not even Git's own files. A test compares every file and time stamp of a repository before and after all functions have run. The app does not go online. It saves one settings file, in its own data folder. More about your data is in the [privacy policy](https://norfila.com/apps/change-watcher/privacy/).
 
 The contents of files that usually hold keys or passwords are never shown. [How this is ensured](docs/USER-GUIDE.md#it-only-reads)
 
