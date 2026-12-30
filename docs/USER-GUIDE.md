@@ -54,6 +54,23 @@ The app never changes anything in a project, not even Git's own files.
 
 The contents of files that usually hold keys or passwords (`.kdbx`, `.pem`, `.env` and similar) are never shown or compared. If such a file is committed, libgit2 may read it to see whether it changed, as Git does.
 
+## Your data and removing the app
+
+The app keeps its data in your user account:
+
+- **Windows:** settings in `%APPDATA%\io.github.norfila.change-watcher`, the window's working files in `%LOCALAPPDATA%\io.github.norfila.change-watcher`.
+- **macOS:** settings in `~/Library/Application Support/io.github.norfila.change-watcher`, the window's working files in the folders of the same name in `~/Library/WebKit` and `~/Library/Caches`. macOS keeps a small file with that name in `~/Library/Preferences`.
+- **Linux:** settings in `~/.local/share/io.github.norfila.change-watcher`, the window's working files there and in the folder of the same name in `~/.cache`.
+
+To remove the app:
+
+- **Windows, installer:** uninstall it in Windows' settings under Apps.
+- **Windows, portable:** delete its folder.
+- **macOS:** move Change Watcher from the Applications folder to the Trash.
+- **Linux:** `sudo apt remove change-watcher`
+
+The settings stay until you delete the folders above. If you used the app under its earlier name, Repo Owl, its old settings file is still there too. Your projects stay as they are.
+
 ## Limits
 
 - Only files Git knows about are shown. Ignored files are not.
