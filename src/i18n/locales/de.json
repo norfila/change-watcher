@@ -19,8 +19,9 @@
   "fileMenu": { "open": "Öffnen", "text": "Im Texteditor öffnen", "textHint": "Eine solche Datei könnte beim Öffnen ausgeführt werden, darum wird sie nur als Text geöffnet.", "folder": "Ordner öffnen", "show": "Im Ordner zeigen", "other": "Eine solche Datei wird von hier aus nicht geöffnet.", "gone": "Diese Datei gibt es nicht mehr.", "notHere": "Diese Datei gibt es nicht in deinem Ordner, nur auf dem anderen Branch.", "branch": "Das ist die Datei in deinem Ordner, nicht der Stand auf dem anderen Branch." },
   "openOnly": { "show": "Nur die Dateien zeigen, die noch nicht committet sind", "back": "Zurück zu dem, was neu ist", "none": "Alles ist committet." },
   "startLost": "Den Commit, den du zuletzt als gesehen markiert hast, gibt es nicht mehr, weil der Verlauf umgeschrieben wurde. Stattdessen siehst du die letzten 7 Tage.",
-  "summary": { "commits_one": "{{count}} Commit", "commits_other": "{{count}} Commits", "files_one": "{{count}} Datei geändert", "files_other": "{{count}} Dateien geändert", "newFiles_one": "{{count}} neue Änderung", "newFiles_other": "{{count}} neue Änderungen", "newCommits_one": "{{count}} neuer Commit", "newCommits_other": "{{count}} neue Commits", "uncommitted": "{{count}} nicht committet", "unread": "{{count}} nie geöffnet", "noBranch": "kein Branch" },
+  "summary": { "commits_one": "{{count}} Commit", "commits_other": "{{count}} Commits", "files_one": "{{count}} Datei geändert", "files_other": "{{count}} Dateien geändert", "newCommits_one": "{{count}} neuer Commit", "newCommits_other": "{{count}} neue Commits", "uncommitted": "{{count}} nicht committet", "unread": "{{count}} nie geöffnet", "noBranch": "kein Branch" },
   "markAll": "Alles als gesehen markieren", "markAllCount_one": "{{formatted}} Datei als gesehen markieren", "markAllCount_other": "Alle {{formatted}} Dateien als gesehen markieren", "allSeen": "Alles gesehen", "markAllHint": "Markiert alles, was du noch nicht als gesehen markiert hast, auch was gerade nicht aufgelistet ist. Direkt danach lässt es sich rückgängig machen.", "markFile": "Als gesehen markieren", "markedAll": "{{name}} ist als gesehen markiert.", "markedFile": "{{name}} ist als gesehen markiert.",
+  "starred": "{{name}} wird jetzt beobachtet und steht oben.", "unstarred": "{{name}} wird nicht mehr beobachtet.",
   "watch": "Diese Datei beobachten", "unwatch": "Diese Datei nicht mehr beobachten", "watchedByRule": "Durch ein Muster in den Einstellungen beobachtet",
   "tab": { "label": "Ansichten", "changes": "Änderungen", "recent": "Letzte Arbeiten", "map": "Karte", "graph": "Graph" },
   "group": { "watched": "Beobachtet", "deleted": "Gelöscht", "other": "Andere Dateien", "routine": "Routine-Notizen", "unread": "Markiert, aber nie geöffnet" },
@@ -30,24 +31,24 @@
   "receipt": { "files_one": "{{name}}: {{formatted}} Datei als gesehen markiert, {{opened}} geöffnet.", "files_other": "{{name}}: {{formatted}} Dateien als gesehen markiert, {{opened}} davon geöffnet.", "unread_one": "{{count}} beobachtete Datei wurde nie geöffnet und bleibt unten aufgelistet.", "unread_other": "{{count}} beobachtete Dateien wurden nie geöffnet und bleiben unten aufgelistet." },
   "unread": { "note": "Diese Datei wurde am {{date}} als gesehen markiert, ohne dass sie geöffnet war. Verglichen wird mit der Version davor.", "forget": "Aus dieser Liste nehmen", "clear": "Liste leeren", "all": "Die Liste", "forgotten": "{{name}} ist erledigt." },
   "keys": {
-    "open": "Tastenkürzel (?)", "title": "Tastenkürzel", "noMarkAll": "„Alles als gesehen markieren“ hat absichtlich keine Taste, damit es ein bewusster Schritt bleibt.",
+    "open": "Tastenkürzel (?)", "title": "Tastenkürzel",
     "ctrl": "Strg", "cmd": "Cmd",
     "move": { "keys": "↑ | ↓", "text": "Vorherige oder nächste Datei, im Graph Commit" }, "fold": { "keys": "← | →", "text": "Ordner zu- oder aufklappen (bei Anordnung nach Ordnern)" }, "seen": { "keys": "Enter", "text": "Als gesehen markieren, weiter zur nächsten Datei" },
     "step": { "keys": "F8 | Umschalt + F8", "text": "Nächste oder vorherige Änderung in der Datei" }, "commit": { "keys": "C", "text": "Details zum Commit der gewählten Änderung" }, "scroll": { "keys": "Leertaste | Umschalt + Leertaste", "text": "Im Vergleich blättern" },
     "star": { "keys": "S", "text": "Datei beobachten oder nicht mehr beobachten" }, "pin": { "keys": "P", "text": "Markierten Satz anheften" }, "filter": { "keys": "{{mod}} + F", "text": "Dateien filtern" },
-    "menu": { "keys": "Umschalt + F10", "text": "Datei öffnen oder im Ordner zeigen (oder Rechtsklick)" }, "close": { "keys": "Esc", "text": "Vergleich schließen" }, "undo": { "keys": "{{mod}} + Z", "text": "Rückgängig, solange der Hinweis zu sehen ist" }, "help": { "keys": "?", "text": "Diese Übersicht zeigen" }
+    "menu": { "keys": "Umschalt + F10", "text": "Datei öffnen oder im Ordner zeigen (oder Rechtsklick)" }, "close": { "keys": "Esc", "text": "Vergleich schließen" }, "back": { "keys": "Alt + ←", "text": "Zurück zur vorigen Seite (oder die Zurück-Taste der Maus)" }, "undo": { "keys": "{{mod}} + Z", "text": "Rückgängig, solange der Hinweis zu sehen ist" }, "help": { "keys": "?", "text": "Diese Übersicht zeigen" }
   },
   "undone": { "tag": "rückgängig", "note": "Nachdem du diese Datei als gesehen markiert hast, wurden ihre Änderungen rückgängig gemacht.", "gone": "Sie waren damals nicht committet, daher kann die App sie nicht zeigen." },
   "movedFrom": "Verschoben von {{path}}",
   "filter": "Dateien filtern", "noMatch": "Keine Datei passt zum Filter.", "nothingNew": "Seitdem nichts Neues.",
-  "recent": { "range": "Zeitraum", "hint": "Commits aller Branches, nach Ordner zusammengefasst. Nach einer Stunde Pause beginnt eine neue Gruppe.", "empty": "Keine Commits in dieser Zeit.", "topFolder": "Projektordner", "cut": "Nur die neuesten {{count}} Commits werden angezeigt.", "merge": "Merge", "more_one": "und {{count}} weitere Datei", "more_other": "und {{count}} weitere Dateien", "with": "mit {{names}}" },
+  "recent": { "range": "Zeitraum", "empty": "Keine Commits in dieser Zeit.", "topFolder": "Projektordner", "cut": "Nur die neuesten {{count}} Commits werden angezeigt.", "merge": "Merge", "more_one": "und {{count}} weitere Datei", "more_other": "und {{count}} weitere Dateien", "with": "mit {{names}}" },
   "map": {
     "where": "Ordner", "hideRoutine": "Routine-Notizen ausblenden", "empty": "Keine geänderten Zeilen in dieser Zeit.", "cut": "Nur die neuesten 2.000 Commits sind gezählt.",
     "unseen": "Noch nicht gesehen", "area": "Fläche: geänderte Zeilen aller Commits zusammen", "unseenFiles_one": "{{count}} Datei noch nicht gesehen", "unseenFiles_other": "{{count}} Dateien noch nicht gesehen",
     "lines_one": "{{formatted}} geänderte Zeile", "lines_other": "{{formatted}} geänderte Zeilen", "rest_one": "{{formatted}} weitere", "rest_other": "{{formatted}} weitere",
     "bulk_one": "Ausgelassen: {{formatted}} Datei aus Commits, die 100 oder mehr Dateien auf einmal hinzugefügt oder gelöscht haben ({{lines}} Zeilen).", "bulk_other": "Ausgelassen: {{formatted}} Dateien aus Commits, die 100 oder mehr Dateien auf einmal hinzugefügt oder gelöscht haben ({{lines}} Zeilen).",
     "bulkShown_one": "Enthalten: {{formatted}} Datei aus Commits, die 100 oder mehr Dateien auf einmal hinzugefügt oder gelöscht haben ({{lines}} Zeilen).", "bulkShown_other": "Enthalten: {{formatted}} Dateien aus Commits, die 100 oder mehr Dateien auf einmal hinzugefügt oder gelöscht haben ({{lines}} Zeilen).", "bulkShow": "Anzeigen", "bulkHide": "Auslassen",
-    "again": "Hin und her", "againHint": "Neue Zeilen aus dieser Zeit, die wieder ersetzt oder entfernt wurden, in drei oder mehr Commits. Das kann auf ein Problem hinweisen oder nur Feinschliff sein.", "againNone": "Hier gibt es keine solche Datei.", "againCount_one": "{{formatted}} Zeile in {{commits}}", "againCount_other": "{{formatted}} Zeilen in {{commits}}"
+    "again": "Hin und her", "againHint": "Neue Zeilen, die in drei oder mehr Commits wieder ersetzt wurden.", "againNone": "Hier gibt es keine solche Datei.", "againCount_one": "{{formatted}} Zeile in {{commits}}", "againCount_other": "{{formatted}} Zeilen in {{commits}}"
   },
   "compare": {
     "brief": "Ihre letzte Version", "briefNote": "Diese Datei wurde seitdem angelegt und wieder gelöscht. Das ist der letzte Text, den sie in einem Commit hatte.", "pick": "Wähle eine Datei, um zu sehen, was sich geändert hat.", "with": "Vergleichen mit", "now": "jetzt", "before": "Vor diesem Commit", "after": "Nach diesem Commit",
@@ -69,16 +70,17 @@
     "lostBy": "Entfernt am {{date}} durch den Commit „{{subject}}“.", "notCommitted": "Das ist noch nicht committet.", "neverCommitted": "Es gibt keine committete Version mit diesem Satz.",
     "last": "Mit dem Satz", "note": "Verglichen wird mit der letzten Version, in der der angeheftete Satz „{{text}}“ steht."
   },
-  "day": { "all": "Alle Commits, auch schon gesehene", "before": "Voriger Tag mit Commits", "after": "Nächster Tag mit Commits", "stretch_one": "{{name}}, {{time}}: {{count}} Commit", "stretch_other": "{{name}}, {{time}}: {{count}} Commits", "trend_one": "{{name}}: Commits pro Tag in den letzten {{days}} Tagen, höchstens {{count}}, am {{day}}", "trend_other": "{{name}}: Commits pro Tag in den letzten {{days}} Tagen, höchstens {{count}}, am {{day}}" },
+  "day": { "total_one": "{{count}} Commit in {{projects}}", "total_other": "{{count}} Commits in {{projects}}", "idle_one": "{{count}} Projekt ohne Commits an diesem Tag zeigen", "idle_other": "{{count}} Projekte ohne Commits an diesem Tag zeigen", "onlyWorking": "Nur Projekte mit Commits an diesem Tag", "all": "Alle Commits, auch schon gesehene", "before": "Voriger Tag mit Commits", "after": "Nächster Tag mit Commits", "stretch_one": "{{name}}, {{time}}: {{count}} Commit", "stretch_other": "{{name}}, {{time}}: {{count}} Commits", "trend_one": "{{name}}: Commits pro Tag in den letzten {{days}} Tagen, höchstens {{count}}, am {{day}}", "trend_other": "{{name}}: Commits pro Tag in den letzten {{days}} Tagen, höchstens {{count}}, am {{day}}" },
   "news": {
-    "title": "Neuigkeiten", "readAt": "gelesen um {{time}}", "projects_one": "{{count}} Projekt", "projects_other": "{{count}} Projekten",
+    "title": "Neuigkeiten", "hidden_one": "{{count}} Projekt ausgeblendet", "hidden_other": "{{count}} Projekte ausgeblendet", "readAt": "gelesen um {{time}}", "projects_one": "{{count}} Projekt", "projects_other": "{{count}} Projekten",
     "commits_one": "{{formatted}} Commit in {{projects}} noch nicht gesehen", "commits_other": "{{formatted}} Commits in {{projects}} noch nicht gesehen",
-    "files_one": "{{count}} Datei", "files_other": "{{count}} Dateien", "uncommitted": "Noch nicht committet", "subjects": "Commits", "watched": "Beobachtete Dateien",
+    "files_one": "{{count}} Datei", "files_other": "{{count}} Dateien", "uncommitted": "Noch nicht committet",
     "report": "Neu in {{name}}", "reportChanged": "{{name}} wurde geändert", "noHeading": "Ohne Überschrift",
-    "loading_one": "Lese {{count}} Projekt …", "loading_other": "Lese {{count}} Projekte …", "nothing": "Nichts Neues.", "allHidden": "Für diese Seite ist kein Projekt ausgewählt. Oben rechts kannst du welche wählen.", "quiet": "Nichts Neues in:",
-    "cut": "Von einem Projekt werden nur die neuesten 2.000 Commits gezeigt.", "source": "Überschriften und Berichte stammen von den Agenten selbst. Was sie nicht aufgeschrieben haben, steht hier nicht.",
-    "nothingWatched": "Keine beobachtete Datei hat sich geändert.", "unwatched": "Geändert, aber ohne beobachtete Datei: {{list}}"
+    "loading_one": "Lese {{count}} Projekt …", "loading_other": "Lese {{count}} Projekte …", "allHidden": "Für diese Seite ist kein Projekt ausgewählt.", "quiet": "Nichts Neues in:",
+    "cut": "Von einem Projekt werden nur die neuesten 2.000 Commits gezeigt.",
+    "nothingWatched": "Keine beobachtete Datei hat sich geändert."
   },
+  "discard": { "text": "Deine Änderungen verwerfen?", "keep": "Weiter bearbeiten", "drop": "Verwerfen" },
   "rename": { "title": "Projekt umbenennen", "name": "Name in dieser App", "hint": "Der Ordner heißt weiterhin „{{folder}}“. Lass das Feld leer, um diesen Namen zu verwenden.", "save": "Umbenennen" },
   "newsChoice": { "title": "Projekte für Neuigkeiten wählen", "hint": "Ein Projekt ohne Haken bleibt mit seiner Zahl in der Liste links.", "done": "Fertig", "hidden": "In Neuigkeiten ausgeblendet" },
   "remove": { "action": "Aus der Liste entfernen", "title": "{{name}} aus der Liste entfernen?", "text": "Die App vergisst, was du dort gesehen hast. Der Ordner selbst bleibt unberührt.", "confirm": "Entfernen" },
@@ -87,7 +89,7 @@
     "watched": "Beobachtete Dateien", "watchedHint": "Änderungen an diesen Dateien stehen in jedem Projekt immer oben. Ein Muster pro Zeile: Rules/ ist ein Ordner, AGENTS.md ein Dateiname, * beliebiger Text.",
     "routine": "Routine-Notizen", "routineHint": "Dateien, die sich ständig ändern oder die du nicht prüfen musst. Unter „Änderungen“ sind sie zusammengeklappt, auf der Karte lassen sie sich ausblenden, und die Muster für beobachtete Dateien überspringen sie.",
     "reports": "Berichte", "reportsHint": "Dateien, in denen Agenten festhalten, was sie getan haben. Neuer Text darin steht in den Neuigkeiten.",
-    "projects": "Projekte", "readOnly": "Diese App liest deine Projekte nur. Ihre eigenen Einstellungen speichert sie in ihrem eigenen Ordner.", "save": "Speichern"
+    "projects": "Projekte", "save": "Speichern"
   },
   "error": {
     "folderMissing": "Den Ordner gibt es nicht mehr, oder er ist nicht erreichbar.", "notARepository": "In diesem Ordner gibt es keinen Git-Verlauf.", "bareRepository": "Dieser Git-Ordner enthält keine Arbeitsdateien.",

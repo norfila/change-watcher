@@ -52,7 +52,7 @@ export function PinAlerts({ project, checks, named = false, onOpen, onUnpin, onM
   return checks?.filter(needsLook).map(check => {
     const { pin, state, where } = check;
     const selection = selectLost(check);
-    return <article key={`${pin.path} ${pin.text}`} className={`pin-alert ${state === 'gone' ? 'is-gone' : ''}`} role="alert">
+    return <article key={`${pin.path} ${pin.text}`} className={`pin-alert ${state === 'gone' ? 'is-gone' : ''}`} role="alert" title={story(check)}>
       <PinOff size={16} aria-hidden="true" />
       <div>
         <strong>{named && `${project.name}: `}{t(state === 'gone' ? 'pins.titleGone' : 'pins.titleElsewhere')}</strong>
@@ -97,14 +97,14 @@ export function PinsDialog({ project, preferences, checks, draft, onPin, onUnpin
   const known = !!path && project.pins.some(pin => samePin(pin, { path, text: clean, at: 0 }));
   const answer = clean.length > MAX_LENGTH ? t('pins.tooLong', { count: MAX_LENGTH }) : !clean ? t('pins.hint') : !result ? t('pins.searching') : result.error ? t(`error.${result.error}`)
     : !path ? t('pins.notFound') : known ? t('pins.known') : result.paths.length > 1 ? t('pins.foundIn') : t('pins.foundInOne', { path });
-  return <Dialog title={t('pins.title')} onClose={onClose}>
-    <header><h2>{t('pins.title')}</h2><IconButton label={t('close')} onClick={onClose}><X size={16} /></IconButton></header>
+  return <Dialog title={t('pins.title')} onClose={onClose} changed={!!clean && clean !== draft.text.trim()}>
+    <header><h2>{t('pins.title')}</h2><IconButton label={t('close')} data-close><X size={16} /></IconButton></header>
     <p className="pins-intro">{t('pins.intro')}</p>
     <label className="field"><span>{t('pins.sentence')}</span>
       <textarea data-autofocus rows={3} value={text} onChange={event => setText(event.target.value)} /></label>
     <div className="pins-found"><span aria-live="polite">{answer}</span>
       {result && path && !known && result.paths.length > 1 && <Select label={t('pins.foundIn')} value={path} onChange={setChosen} options={result.paths.map(value => ({ value, label: value }))} listWidth={420} />}</div>
-    <div className="pins-add"><Button primary disabled={!path || known} onClick={() => { if (path) { onPin({ path, text: clean, at: Math.floor(Date.now() / 1000) }); setText(''); setChosen(null); } }}><PinIcon size={15} aria-hidden="true" />{t('pins.pin')}</Button></div>
+    <div className="pins-add"><Button primary disabled={!path || known} onClick={event => { if (path) { onPin({ path, text: clean, at: Math.floor(Date.now() / 1000) }); setText(''); setChosen(null); event.currentTarget.closest('.modal')?.querySelector('textarea')?.focus(); } }}><PinIcon size={15} aria-hidden="true" />{t('pins.pin')}</Button></div>
     {project.pins.length > 0 && <><h3>{t('pins.list', { name: project.name })}</h3>
       <ul className="pins">{project.pins.map(pin => {
         const check = checks?.find(check => samePin(check.pin, pin));
@@ -115,13 +115,24 @@ export function PinsDialog({ project, preferences, checks, draft, onPin, onUnpin
   </Dialog>;
 }
 
+const inWord = (character: string | undefined) => character !== undefined && /[\p{L}\p{N}]/u.test(character);
+/** From within a word to its beginning (-1) or end (1): half a word would not be found in the file. */
+function wordEdge(node: Node, offset: number, by: 1 | -1): number {
+  if (!(node instanceof Text) || !inWord(node.data[offset - 1]) || !inWord(node.data[offset])) return offset;
+  while (inWord(node.data[by > 0 ? offset : offset - 1])) offset += by;
+  return offset;
+}
+
 /** The text marked in the comparison, as the version it was marked in has it. */
 export function markedText(body: HTMLElement | null): string {
   const selection = window.getSelection();
   if (!body || !selection?.rangeCount || selection.isCollapsed || !body.contains(selection.anchorNode) || !body.contains(selection.focusNode)) return '';
   const start = selection.anchorNode instanceof Element ? selection.anchorNode : selection.anchorNode?.parentElement;
   const old = !!start?.closest('.is-left, .line.is-removed');
-  const part = selection.getRangeAt(0).cloneContents();
+  const range = selection.getRangeAt(0).cloneRange();
+  range.setStart(range.startContainer, wordEdge(range.startContainer, range.startOffset, -1));
+  range.setEnd(range.endContainer, wordEdge(range.endContainer, range.endOffset, 1));
+  const part = range.cloneContents();
   for (const element of part.querySelectorAll(`.line-number, .sign, .gap, .button, .message, .is-titles, .commit-label, ${old ? '.half.is-right, ins' : '.half.is-left, .line.is-removed, del'}`)) element.remove();
   const lines = [...part.querySelectorAll('.text')].map(line => line.textContent ?? '');
   return (lines.length ? lines.join('\n') : part.textContent ?? '').trim();

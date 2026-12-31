@@ -54,6 +54,17 @@ export function tilesOf(all: Sized[], folder: string): Tile[] {
   return tiles.map(tile => ({ ...tile, label: labelOf(tile, tiles) }));
 }
 
+const OWN_TILES = 12;
+/** A tile below this part of the area has no room for its name. */
+const READABLE = 0.011;
+/** Joins the tiles that are too small for a name. The largest ones keep their own, however small they are. */
+export function joinSmall(tiles: Tile[]): Tile[] {
+  const total = tiles.reduce((sum, { lines }) => sum + lines, 0);
+  const own = tiles.filter((tile, n) => tile.kind !== 'rest' && (n < OWN_TILES || tile.lines >= total * READABLE));
+  const small = tiles.filter(tile => !own.includes(tile)).flatMap(tile => tile.files);
+  return small.length < 2 ? tiles : [...own, { kind: 'rest', path: '', label: '', lines: sum(small), files: small }];
+}
+
 /** The name within the folder it was taken from; where several are called the same, with the first part that tells them apart. */
 function labelOf({ path, kind, label }: Tile, tiles: Tile[]): string {
   const parts = path.split('/');

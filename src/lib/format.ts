@@ -19,7 +19,11 @@ export function dayTitle(seconds: number) {
   return `${word[0].toLocaleUpperCase()}${word.slice(1)}, ${day(seconds)}`;
 }
 export const shortDay = (date: Date) => format(date.getTime() / 1000, { day: 'numeric', month: 'numeric' });
-export const number = (value: number) => new Intl.NumberFormat(locale()).format(value);
+/** By the language alone: in an English sentence 3.903 would be read as less than four. */
+export const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value);
+
+/** By folder, then by name; 2 comes before 10. */
+export const byPath = (a: { path: string }, b: { path: string }) => { const [x, y] = [splitPath(a.path), splitPath(b.path)]; return x.folder.localeCompare(y.folder) || x.name.localeCompare(y.name, undefined, { numeric: true }); };
 
 export function splitPath(path: string) {
   const at = path.lastIndexOf('/') + 1;

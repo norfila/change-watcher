@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Checkbox, Message } from '../components/Controls.tsx';
 import { FileName } from '../components/FileName.tsx';
 import { number, splitPath } from '../lib/format.ts';
-import { backAndForth, isIn, placeTiles, tilesOf } from '../lib/map.ts';
+import { useKept } from '../lib/kept.ts';
+import { backAndForth, isIn, joinSmall, placeTiles, tilesOf } from '../lib/map.ts';
 import type { Tile } from '../lib/map.ts';
 import { matchesAny } from '../lib/patterns.ts';
 import type { Churn, FileChurn, Preferences } from '../lib/types.ts';
@@ -16,34 +17,37 @@ const FILES_SHOWN = 8;
 /** Compared with the time before the first change that is counted, so that the comparison fits the number. */
 const select = ({ path, oldPath, base }: FileChurn): Selection => ({ path, oldPath, origin: { kind: 'start', base, undone: false, unreadSince: null } });
 
-interface Props { churn: Churn; unseen: Set<string>; preferences: Preferences; selection: Selection | null; onSelect: Select }
+interface Props { keep: string; churn: Churn; unseen: Set<string>; preferences: Preferences; selection: Selection | null; onSelect: Select }
 
 /** Where a lot changed: the area is the number of changed lines. */
-export function MapView({ churn, unseen, preferences, selection, onSelect }: Props) {
+export function MapView({ keep, churn, unseen, preferences, selection, onSelect }: Props) {
   const { t } = useTranslation();
-  const [folder, setFolder] = useState('');
-  const [hide, setHide] = useState(true);
-  const [bulk, setBulk] = useState(false);
+  const [folder, setFolder] = useKept(`${keep} map folder`, '');
+  const [hide, setHide] = useKept(`${keep} map hide`, true);
+  const [bulk, setBulk] = useKept(`${keep} map bulk`, false);
+  /** The files of the tile that joins the small ones, once it was opened. */
+  const [only, setOnly] = useState<Set<string> | null>(null);
   const [more, setMore] = useState(false);
   const files = useMemo(() => churn.files.filter(file => !(hide && matchesAny(preferences.routine, file.path))), [churn, hide, preferences.routine]);
-  const tiles = useMemo(() => tilesOf(files.map(file => ({ file, lines: file.added + file.removed - (bulk ? 0 : file.bulk) })), folder), [files, bulk, folder]);
+  const tiles = useMemo(() => joinSmall(tilesOf(files.filter(({ path }) => !only || only.has(path)).map(file => ({ file, lines: file.added + file.removed - (bulk ? 0 : file.bulk) })), folder)), [files, bulk, folder, only]);
   const moved = files.filter(file => file.bulk > 0 && isIn(file.path, folder));
   const again = useMemo(() => backAndForth(files).filter(file => isIn(file.path, folder)), [files, folder]);
   const shown = more || again.length <= FILES_SHOWN + 1 ? again : again.slice(0, FILES_SHOWN);
-  const go = (path: string) => { setFolder(path); setMore(false); };
+  const go = (path: string) => { setFolder(path); setOnly(null); setMore(false); };
   const steps = folder.split('/').filter(Boolean);
 
   return <>
     <div className="map-bar">
       <nav className="crumbs" aria-label={t('map.where')}>
-        {['', ...steps].map((name, n) => { const path = steps.slice(0, n).join('/'); return <button key={path} type="button" aria-current={path === folder || undefined} onClick={() => go(path)}>{n ? name : t('recent.topFolder')}</button>; })}
+        {['', ...steps].map((name, n) => { const path = steps.slice(0, n).join('/'); return <button key={path} type="button" aria-current={(path === folder && !only) || undefined} onClick={() => go(path)}>{n ? name : t('recent.topFolder')}</button>; })}
+        {only && <button type="button" aria-current>{t('map.rest', { count: only.size, formatted: number(only.size) })}</button>}
       </nav>
       <Checkbox checked={hide} onChange={setHide}>{t('map.hideRoutine')}</Checkbox>
     </div>
     {churn.cut && <Message tone="note">{t('map.cut')}</Message>}
     <div className="map-page">
       <section className="map-side">
-        {tiles.length ? <Tiles {...{ tiles, unseen, selection }} onOpen={tile => { if (tile.kind === 'folder') go(tile.path); else onSelect(select(tile.files[0].file)); }} /> : <Message>{t('map.empty')}</Message>}
+        {tiles.length ? <Tiles {...{ tiles, unseen, selection }} onOpen={tile => { if (tile.kind === 'rest') setOnly(new Set(tile.files.map(({ file }) => file.path))); else if (tile.kind === 'folder') go(tile.path); else onSelect(select(tile.files[0].file)); }} /> : <Message>{t('map.empty')}</Message>}
         <p className="map-legend"><span><i aria-hidden="true" />{t('map.unseen')}</span><span>{t('map.area')}</span></p>
         {moved.length > 0 && <p className="map-legend"><span>{t(bulk ? 'map.bulkShown' : 'map.bulk', { count: moved.length, formatted: number(moved.length), lines: number(moved.reduce((sum, file) => sum + file.bulk, 0)) })} <button type="button" className="link" onClick={() => setBulk(!bulk)}>{t(bulk ? 'map.bulkHide' : 'map.bulkShow')}</button></span></p>}
       </section>
@@ -82,7 +86,6 @@ function Tiles({ tiles, unseen, selection, onOpen }: { tiles: Tile[]; unseen: Se
     const readable = place.width > 44 && place.height > 24;
     const props = { className: `tile is-${tile.kind} ${news ? 'is-new' : ''} ${readable ? '' : 'is-tiny'}`, title: about, style: { ...place } };
     const text = readable && <><span className="tile-name">{name}</span>{place.height > 44 && <span className="tile-lines">{number(tile.lines)}</span>}{place.height > 62 && place.width > 70 && inFolder && <span className="tile-folder"><bdi>{inFolder}</bdi></span>}</>;
-    return tile.kind === 'rest' ? <div key="rest" {...props}>{text}</div>
-      : <button key={tile.path} type="button" {...props} data-path={tile.path} aria-label={about} aria-current={(tile.kind === 'file' && selection?.path === tile.path) || undefined} onClick={() => onOpen(tile)}>{text}</button>;
+    return <button key={tile.path || 'rest'} type="button" {...props} data-path={tile.path} aria-label={about} aria-current={(tile.kind === 'file' && selection?.path === tile.path) || undefined} onClick={() => onOpen(tile)}>{text}</button>;
   })}</div>;
 }

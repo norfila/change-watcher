@@ -121,3 +121,10 @@ export function useStops(container: RefObject<HTMLElement | null>) {
     next?.scrollIntoView({ block: 'nearest' });
   });
 }
+
+/** When what had the focus is gone, the open file gets it, or the page itself, so that the keyboard goes on from there. */
+export function refocus() {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const page = document.querySelector<HTMLElement>('main');
+  (page?.querySelector<HTMLElement>('.row-main[aria-current]') ?? page)?.focus({ preventScroll: true });
+}

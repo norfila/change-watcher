@@ -1,4 +1,4 @@
-.compare { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--panel); }
+.compare { container: compare / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--panel); }
 .compare.is-empty { align-items: center; justify-content: center; gap: 10px; color: var(--secondary); }
 .compare > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 10px 4px 16px; }
 .compare > header { container: compare-head / inline-size; }
@@ -8,10 +8,13 @@
 @container compare-head (max-width: 560px) { .compare > header .segmented { order: 1; } }
 .compare > header .name { font-weight: 600; font-size: 15px; }
 .compare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 16px 10px; border-bottom: 1px solid var(--border); color: var(--secondary); font-size: 13px; }
+/* The list says it too; without it the arrows fit on the same row. */
+@container compare (max-width: 480px) { .compare-bar > span:first-child, .compare-bar > svg, .compare-now { display: none; } }
 .compare-bar .app-select { max-width: min(320px, 60%); }
 .compare-bar .line-counts { margin-left: auto; font-size: 13px; }
 .compare-body { flex: 1; overflow: auto; padding: 8px 0 72px; }
 .compare-body > .message { margin: 4px 16px; }
+.compare-body > .message + .rows { margin-top: 10px; }
 .is-new-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .is-new-file > span { flex: 1 1 220px; }
 .is-new-file .button { flex: none; }
@@ -74,7 +77,6 @@
 .compare-body:focus-visible { outline-offset: -2px; }
 .steps { display: flex; align-items: center; margin-left: 4px; font-variant-numeric: tabular-nums; }
 .steps > span { margin-right: 4px; }
-.steps .icon-button { width: 26px; height: 26px; }
 .line-counts + .steps { margin-left: 0; }
 [data-step] { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 12%, transparent); }
 .message + .rows .pair.is-titles { margin-top: 8px; }

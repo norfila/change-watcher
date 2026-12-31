@@ -1,8 +1,10 @@
-.news { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) 0 var(--watched, minmax(260px, 340px)); align-items: start; padding: 0 20px 72px; }
-.feed { max-width: 924px; padding-right: 24px; }
+.news { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1200px) 0 var(--watched, minmax(260px, 340px)); align-items: start; padding: 0 20px 72px; }
+.feed { padding-right: 24px; }
+.feed > .button { margin-top: 16px; }
 .feed-day { margin: 18px 0 4px; font-size: 13px; color: var(--secondary); }
 .feed > section:first-child .feed-day { margin-top: 6px; }
-.feed-quiet, .feed-source, .watched-none { margin-top: 18px; color: var(--secondary); font-size: 13px; }
+.feed-none { display: grid; gap: 12px; justify-items: start; margin-top: 12px; }
+.feed-quiet { margin-top: 18px; color: var(--secondary); font-size: 13px; }
 .news-choice { display: grid; gap: 2px; margin: 0 -8px; }
 .news-choice .checkbox { display: flex; gap: 10px; padding: 7px 8px; border-radius: var(--radius); }
 .news-choice .checkbox:hover { background: var(--surface); }
@@ -10,7 +12,7 @@
 .news-choice .checkbox-box { flex-shrink: 0; }
 .news-choice-hint { margin-top: 12px; color: var(--secondary); font-size: 13px; }
 .feed-quiet { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.link { padding: 2px 0; color: var(--accent); font-size: 13px; }
+.link { margin: -3px 0; padding: 5px 0; color: var(--accent); font-size: 13px; }
 .link:hover { text-decoration: underline; }
 .story { container: story / inline-size; margin-top: 12px; padding: 10px 16px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
 .feed-day + .story { margin-top: 6px; }
@@ -20,14 +22,16 @@
 .story-title { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .story-area { margin-left: 10px; font-size: 14px; font-weight: 400; }
 .story-time { color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
-.part { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 4px 16px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.part { display: grid; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .part-label { color: var(--secondary); font-size: 13px; line-height: 21px; overflow-wrap: anywhere; }
-@container story (max-width: 520px) { .part { grid-template-columns: minmax(0, 1fr); } }
 .subjects { display: grid; gap: 4px; }
 .subjects li { position: relative; padding-left: 14px; overflow-wrap: anywhere; }
 .subjects li::before { content: ''; position: absolute; left: 2px; top: .65em; width: 4px; height: 4px; border-radius: 50%; background: var(--border-strong); }
+/* Opens the details, as the title of a commit does everywhere. */
+.subject { margin: -2px -6px; padding: 2px 6px; border-radius: 6px; font-weight: inherit; }
+.subject:hover { background: var(--surface); }
 .part-files { margin: -2px -8px 0; }
-.part-files .row-main { padding-block: 2px; }
+.part-files .row-main { min-height: 30px; }
 .part-files svg { color: var(--amber); }
 .open-work { display: grid; grid-template-columns: fit-content(40%) max-content minmax(0, 1fr); column-gap: 14px; margin-top: 6px; padding: 6px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
 .story.is-open { container: none; display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
@@ -49,8 +53,8 @@
 .watched h2 { margin-bottom: 2px; }
 .watched h3 { margin-top: 12px; font-size: 14px; font-weight: 600; }
 .watched ul { margin: 2px -8px 0; }
-.watched .file-name { flex-direction: column; gap: 0; }
-.watched .file-name .folder { max-width: 100%; }
+.watched .file-name { flex-direction: column; flex-wrap: nowrap; height: auto; }
+.watched .file-name .folder { flex: none; max-width: 100%; }
 .watched .message { padding: 8px 0; }
 @media (max-width: 1080px) {
   .news { grid-template-columns: minmax(0, 1fr) 0 var(--watched, 236px); }

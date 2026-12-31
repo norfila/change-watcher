@@ -12,7 +12,7 @@ export function RenameDialog({ project, onSave, onClose }: { project: Project; o
   const { t } = useTranslation();
   const [name, setName] = useState(project.name);
   const folder = project.path.split(/[\\/]/).filter(Boolean).at(-1) ?? project.path;
-  return <Dialog title={t('rename.title')} onClose={onClose}>
+  return <Dialog title={t('rename.title')} onClose={onClose} changed={name !== project.name}>
     <header><h2>{t('rename.title')}</h2></header>
     <form onSubmit={event => { event.preventDefault(); onSave(name.trim()); }}>
       <label className="field"><span>{t('rename.name')}</span>

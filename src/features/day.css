@@ -1,16 +1,19 @@
 .day-view { container: day / inline-size; margin: 6px 0 20px; padding: 10px 16px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
 .day-view > header, .stretch-commits > header { display: flex; align-items: center; gap: 4px 12px; }
 .day-view > header h2 { font-size: 14px; }
+.day-fold { display: flex; align-items: center; gap: 6px; margin-left: -6px; padding: 4px 6px; border-radius: 6px; font-weight: 600; }
+.day-fold:hover { background: var(--surface); }
 .day-view > header p, .stretch-commits > header p { flex: 1; min-width: 0; color: var(--secondary); font-size: 13px; }
 .day-view > header .icon-button + .icon-button { margin-left: -8px; }
 .lanes { display: grid; grid-template-columns: fit-content(26%) max-content minmax(0, 1fr) auto; column-gap: 14px; margin-top: 6px; }
 .lane { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: 30px; }
-.lane-name { min-width: 0; margin-left: -6px; padding: 2px 6px; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane-name { min-width: 0; margin-left: -6px; padding: 4px 6px; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lane-name:hover { background: var(--surface); }
 .lane-count { min-width: 22px; text-align: right; color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
 .track { position: relative; height: 100%; margin-inline: 8px; border-right: 1px solid var(--border); background: linear-gradient(to right, var(--border) 1px, transparent 1px) 0 0 / calc(100% / var(--steps)) 100%; }
 /* Four pixels on each side, so that a single commit can be seen and clicked too. */
 .stretch { position: absolute; top: 5px; bottom: 5px; left: calc(var(--left) - 4px); width: calc(var(--width) + 8px); padding: 0; border-radius: 4px; background: color-mix(in srgb, var(--accent) 26%, var(--panel)); }
+.stretch::before { content: ''; position: absolute; inset: -5px -7px; }
 .stretch:hover { background: color-mix(in srgb, var(--accent) 40%, var(--panel)); }
 .stretch[aria-expanded='true'] { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ticks { position: absolute; inset: 0 4px; }
@@ -22,7 +25,7 @@
 .trend > span { display: flex; align-items: flex-end; width: 6px; height: 100%; }
 .trend i { width: 4px; min-height: 3px; border-radius: 1px 1px 0 0; background: var(--secondary); }
 .trend i.is-none { min-height: 1px; background: var(--border-strong); }
-.stretch-commits { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.stretch-commits { grid-column: 1 / -1; margin: 4px 0 10px; padding: 8px 14px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
 .stretch-commits h3 { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
 .stretch-commits > header p { flex: 1 0 auto; }
 .stretch-commits li button { display: flex; gap: 12px; width: calc(100% + 16px); margin: 0 -8px; padding: 3px 8px; border-radius: var(--radius); }

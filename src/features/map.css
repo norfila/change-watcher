@@ -1,7 +1,7 @@
 .list:has(> .map-page) { container: map / inline-size; }
 .map-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 10px; }
 .crumbs { display: flex; flex-wrap: wrap; min-width: 0; margin-left: -6px; }
-.crumbs button { padding: 2px 6px; border-radius: 6px; color: var(--accent); overflow-wrap: anywhere; }
+.crumbs button { padding: 5px 6px; border-radius: 6px; color: var(--accent); overflow-wrap: anywhere; }
 .crumbs button:hover { background: var(--surface); }
 .crumbs button[aria-current] { color: var(--text); font-weight: 600; }
 .crumbs button + button::before { content: '/'; margin: 0 8px 0 -4px; color: var(--secondary); font-weight: 400; }
@@ -15,7 +15,7 @@ button.tile:hover { background: color-mix(in srgb, var(--accent) 12%, var(--surf
 button.tile.is-new:hover { background: color-mix(in srgb, var(--accent) 36%, var(--panel)); }
 .tile:focus-visible, .tile[aria-current] { z-index: 1; outline: 2px solid var(--accent); outline-offset: -2px; }
 .tile-name, .tile-lines, .tile-folder { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.tile.is-folder .tile-name { font-weight: 600; }
+.tile.is-folder .tile-name, .tile.is-rest .tile-name { font-weight: 600; }
 /* As in the list of files, a long folder is cut at its beginning. */
 .tile-folder { direction: rtl; text-align: left; }
 .tile-lines, .tile-folder { color: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; }

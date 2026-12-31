@@ -5,7 +5,7 @@ import { drawLife, lifeOf } from './life.ts';
 import { matches } from './patterns.ts';
 import { perDay, stretchesOf, workDays } from './day.ts';
 import { areaOf, dayOf, groupIntoBlocks } from './history.ts';
-import { backAndForth, placeTiles, tilesOf } from './map.ts';
+import { backAndForth, joinSmall, placeTiles, tilesOf } from './map.ts';
 import { commitAt, commitLabels, foldUnchanged, sideBySide } from './rows.ts';
 import { canMarkAll, forgetUnread, openedFile, receipt, seenAll, seenFile, settled } from './seen.ts';
 import { newEntries, plain, shortSubject, storiesOf } from './news.ts';
@@ -251,6 +251,15 @@ test('the map splits a large folder and names tiles so that they differ', () => 
   assert.equal(full.length, 60);
   assert.deepEqual([full.at(-1)!.kind, full.at(-1)!.files.length], ['rest', 241]);
   assert.deepEqual(tilesOf([], ''), []);
+});
+
+test('tiles too small for a name become one, and no file gets lost', () => {
+  const tiles = tilesOf([...Array.from({ length: 6 }, (_, n) => sized(`big${n}.kt`, 1000)), ...Array.from({ length: 30 }, (_, n) => sized(`small${n}.kt`, 5))], '');
+  const joined = joinSmall(tiles);
+  assert.deepEqual([joined.length, joined.at(-1)!.kind, joined.at(-1)!.files.length], [13, 'rest', 24]);
+  assert.equal(joined.reduce((sum, tile) => sum + tile.lines, 0), tiles.reduce((sum, tile) => sum + tile.lines, 0));
+  const few = tilesOf([sized('a.kt', 10), sized('b.kt', 1)], '');
+  assert.equal(joinSmall(few), few);
 });
 
 test('tiles fill the map without a gap or an overlap, by size', () => {

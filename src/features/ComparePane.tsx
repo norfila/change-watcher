@@ -174,8 +174,8 @@ function Compare({ projectId, selection, startName, refresh, layout, onLayout, c
       {data?.kind === 'text' && <LineCounts added={data.added + data.edited} removed={data.removed + data.edited} />}
       {data?.kind === 'text' && data.edited + data.added + data.removed > 0 && <span className="steps">
         <span aria-live="polite">{step && t('compare.step', { now: step.now, of: `${step.of}${step.more ? '+' : ''}` })}</span>
-        <IconButton label={t('compare.previousChange')} onClick={() => go(-1)}><ChevronUp size={16} /></IconButton>
-        <IconButton label={t('compare.nextChange')} onClick={() => go(1)}><ChevronDown size={16} /></IconButton>
+        <IconButton label={t('compare.previousChange')} aria-disabled={step?.now === 1} onClick={() => go(-1)}><ChevronUp size={16} /></IconButton>
+        <IconButton label={t('compare.nextChange')} aria-disabled={!!step && step.now === step.of && !step.more} onClick={() => go(1)}><ChevronDown size={16} /></IconButton>
       </span>}
     </div>
     {moments && <LifeStrip moments={moments} whole={versions.length < VERSIONS_LISTED} shown={only?.commit ?? (choice === 'previous' && open ? OPEN : null)} onPick={pick} />}

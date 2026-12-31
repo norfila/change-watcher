@@ -5,7 +5,8 @@ import { Check, ChevronRight, ChevronsDownUp, ChevronsUpDown, FolderTree, List, 
 import { Button, IconButton, Message, Segmented } from '../components/Controls.tsx';
 import { FileName, StatusLetter, StatusTag, nameClass } from '../components/FileName.tsx';
 import { LineCounts } from '../components/LineCounts.tsx';
-import { dateTime, number, splitPath } from '../lib/format.ts';
+import { byPath, dateTime, number, splitPath } from '../lib/format.ts';
+import { useKept } from '../lib/kept.ts';
 import { isOpened } from '../lib/seen.ts';
 import { foldersOf, treeRows } from '../lib/tree.ts';
 import type { Change, FileView, LineCount, Overview, Preferences, Project, Unread } from '../lib/types.ts';
@@ -29,6 +30,8 @@ function columnsFor(counts: Record<string, LineCount> | null, hideZeros: boolean
 }
 
 interface Props {
+  /** The name under which the folding is remembered. */
+  keep: string;
   project: Project; preferences: Preferences; overview: Pick<Overview, 'changes'>; selection: Selection | null;
   /** What the comparison of a file shows as added and removed; `null` until it is counted. */
   counts: Record<string, LineCount> | null;
@@ -44,13 +47,16 @@ interface Props {
 
 export function ChangesView(given: Props) {
   const { t } = useTranslation();
-  const { project, preferences, overview, selection, filter, onFilter, onForget, onView, counts, empty = t('nothingNew') } = given;
+  const { keep, project, preferences, overview, selection, filter, onFilter, onForget, onView, counts, empty = t('nothingNew') } = given;
   const columns = useMemo(() => columnsFor(counts, preferences.hideZeros), [counts, preferences.hideZeros]);
   const props = { ...given, columns };
   const byFolder = preferences.files === 'tree';
-  const [folded, setFolded] = useState<Partial<Record<Section, boolean>>>({ routine: true, unread: true });
-  const [limits, setLimits] = useState<Partial<Record<Section, number>>>({});
+  const [folded, setFolded] = useKept<Record<string, boolean>>(`${keep} folded`, { routine: true, unread: true });
+  const [limits, setLimits] = useKept<Partial<Record<Section, number>>>(`${keep} limits`, {});
   const wanted = filter.trim().toLowerCase();
+  // A filter shows its hits in every group too, with its own folding.
+  const foldKey = (name: Section) => wanted ? `filtered ${name}` : name;
+  const isFolded = (name: Section) => folded[foldKey(name)] ?? false;
   const matching = (path: string) => path.toLowerCase().includes(wanted);
 
   // Folders with watched files start open; the others only say how many files they hold.
@@ -59,7 +65,7 @@ export function ChangesView(given: Props) {
     const watched = changes.filter(change => isWatched(change, project, preferences));
     return new Set((changes.length <= FEW_FILES ? changes : watched).flatMap(change => foldersOf(change.path)));
   });
-  const [folders, setFolders] = useState<Record<string, boolean>>({});
+  const [folders, setFolders] = useKept<Record<string, boolean>>(`${keep} folders`, {});
   // A filter shows its hits in every folder and has its own folding.
   const folderKey = (path: string) => wanted ? `filtered ${path}` : path;
   const isOpen = (path: string) => folders[folderKey(path)] ?? (wanted !== '' || startOpen.has(path));
@@ -78,9 +84,9 @@ export function ChangesView(given: Props) {
 
   // The list is one stop for the Tab key: the open file, or the first one on the screen.
   const limitOf = (name: Section) => limits[name] ?? ROWS_AT_ONCE;
-  const onScreen = (name: Section, paths: string[]) => folded[name] ? [] : paths.slice(0, limitOf(name));
+  const onScreen = (name: Section, paths: string[]) => isFolded(name) ? [] : paths.slice(0, limitOf(name));
   const names = Object.keys(groups) as Group[];
-  for (const name of names) groups[name].sort((a, b) => Number(a.brief) - Number(b.brief) || b.commits - a.commits || a.path.localeCompare(b.path));
+  for (const name of names) groups[name].sort((a, b) => Number(a.brief) - Number(b.brief) || byPath(a, b));
   const matches = names.flatMap(name => groups[name]);
   const tree = byFolder ? treeRows(matches, isOpen) : [];
   const treeShown = tree.slice(0, limitOf('other'));
@@ -90,10 +96,10 @@ export function ChangesView(given: Props) {
   const tabStop = selection && visible.includes(selection.path) ? selection.path : visible[0];
 
   const section = (name: Section, count: number, rows: ReactNode, end?: ReactNode) => count > 0 && <section key={name} className={`group is-${name}`}>
-    <button type="button" className="group-head" aria-expanded={!folded[name]} onClick={() => setFolded({ ...folded, [name]: !folded[name] })}>
+    <button type="button" className="group-head" aria-expanded={!isFolded(name)} onClick={() => setFolded({ ...folded, [foldKey(name)]: !isFolded(name) })}>
       <ChevronRight size={14} aria-hidden="true" />{t(`group.${name}`)}<span className="count">{count}</span>
     </button>
-    {!folded[name] && <><ul>{rows}</ul>
+    {!isFolded(name) && <><ul>{rows}</ul>
       {count > limitOf(name) && <Button onClick={() => setLimits({ ...limits, [name]: limitOf(name) + ROWS_AT_ONCE })}>{t('showMore', { count: Math.min(ROWS_AT_ONCE, count - limitOf(name)) })}</Button>}{end}</>}
   </section>;
 

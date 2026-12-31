@@ -7,15 +7,17 @@ import { Splitter, paneStyle } from '../components/Splitter.tsx';
 import type { Resize } from '../components/Splitter.tsx';
 import { FileName, StatusLetter, StatusTag } from '../components/FileName.tsx';
 import { dateTime, dayTitle, number, splitPath, time } from '../lib/format.ts';
+import { useKept, useKeptScroll } from '../lib/kept.ts';
 import { shortSubject, storiesOf } from '../lib/news.ts';
 import type { Entry, Story } from '../lib/news.ts';
 import { useStops } from '../lib/shortcuts.ts';
-import type { Change, Moment, Overview, Preferences, Project } from '../lib/types.ts';
+import type { Change, Commit, Moment, Overview, Preferences, Project } from '../lib/types.ts';
 import { ACTIVITY_DAYS } from '../lib/useActivity.ts';
 import type { Loaded } from '../lib/useLoad.ts';
 import type { ProjectNews, Report } from '../lib/useNews.ts';
 import type { PinCheck } from '../lib/usePins.ts';
 import { isWatched } from '../lib/watched.ts';
+import { CommitDialog } from './CommitDialog.tsx';
 import { DayView } from './DayView.tsx';
 import { PinAlerts } from './Pins.tsx';
 import type { PinActions } from './Pins.tsx';
@@ -34,7 +36,7 @@ type Open = (id: string, target?: Target) => void;
 
 interface Props {
   /** Without those that are hidden here. */
-  projects: Project[]; overviews: Record<string, Loaded<Overview>>; news: Record<string, Loaded<ProjectNews>>; preferences: Preferences;
+  projects: Project[]; hidden: number; overviews: Record<string, Loaded<Overview>>; news: Record<string, Loaded<ProjectNews>>; preferences: Preferences;
   /** All commits of the last days, seen or not. */
   activity: Record<string, Moment[]>;
   /** When the projects were read last, in seconds. */
@@ -48,10 +50,11 @@ const first = <T,>(list: T[], limit: number, all = false) => all || list.length 
 interface Item { project: Project; story: Story; reports: Report[]; watched: Change[] }
 interface Uncommitted { project: Project; changes: Change[]; reports: Report[] }
 
-export function HomePage({ projects, overviews, news, activity, preferences, readAt, pins, pinActions, onOpen, onChoose, onRefresh, onResize }: Props) {
+export function HomePage({ projects, hidden, overviews, news, activity, preferences, readAt, pins, pinActions, onOpen, onChoose, onRefresh, onResize }: Props) {
   const { t } = useTranslation();
   const page = useRef<HTMLElement>(null);
-  const [limit, setLimit] = useState(STORIES_AT_ONCE);
+  const box = useRef<HTMLDivElement>(null);
+  const [limit, setLimit] = useKept('news limit', STORIES_AT_ONCE);
 
   const { items, open, quiet, busy, commits, cut } = useMemo(() => {
     const items: Item[] = [], open: Uncommitted[] = [], quiet: Project[] = [];
@@ -80,29 +83,29 @@ export function HomePage({ projects, overviews, news, activity, preferences, rea
   const broken = projects.flatMap(project => { const error = overviews[project.id]?.error ?? news[project.id]?.error; return error ? [{ project, error }] : []; });
 
   useStops(page);
+  useKeptScroll('news place', box, busy === 0);
 
   const days = [...Map.groupBy(items.slice(0, limit), item => item.story.day)];
   const active = new Set(items.map(item => item.project.id)).size;
-  return <main className="page" ref={page}>
+  return <main className="page" tabIndex={-1} ref={page}>
     <header className="page-head">
       <div className="page-title"><h1>{t('news.title')}</h1>
-        <p className="facts">{projects.length > 0 && <span>{t('news.commits', { count: commits, formatted: number(commits), projects: t('news.projects', { count: active }) })}</span>}<span>{t('news.readAt', { time: time(readAt) })}</span></p></div>
+        <p className="facts">{commits > 0 && <span>{t('news.commits', { count: commits, formatted: number(commits), projects: t('news.projects', { count: active }) })}</span>}<span>{t('news.readAt', { time: time(readAt) })}</span>{hidden > 0 && <button type="button" className="link" onClick={onChoose}>{t('news.hidden', { count: hidden })}</button>}</p></div>
       <IconButton label={t('newsChoice.title')} onClick={onChoose}><SlidersHorizontal size={16} /></IconButton>
       <IconButton label={t('refresh')} className={Object.values(overviews).some(o => o.busy) ? 'is-busy' : ''} onClick={onRefresh}><RefreshCw size={16} /></IconButton>
     </header>
-    <div className="news" style={paneStyle(preferences.panes, 'watched')}>
+    <div className="news" ref={box} style={paneStyle(preferences.panes, 'watched')}>
       <div className="feed">
         {projects.map(project => <PinAlerts key={project.id} {...{ project, ...pinActions }} checks={pins[project.id]} named onOpen={selection => onOpen(project.id, { selection })} />)}
         {broken.map(({ project, error }) => <Message key={project.id} tone="error"><strong>{project.name}:</strong> {t(`error.${error}`)}</Message>)}
         <DayView lanes={lanes} trend={ACTIVITY_DAYS} note={t('day.all')} onOpen={onOpen} />
         {busy > 0 && <Message>{t('news.loading', { count: busy })}</Message>}
-        {!busy && !items.length && !open.length && !broken.length && <Message>{t(projects.length ? 'news.nothing' : 'news.allHidden')}</Message>}
+        {!projects.length && <div className="feed-none"><p>{t('news.allHidden')}</p><Button primary onClick={onChoose}>{t('newsChoice.title')}</Button></div>}
         {open.length > 0 && <section><h2 className="feed-day">{t('news.uncommitted')}</h2><div className="open-work">{open.map(entry => <OpenWork key={entry.project.id} {...entry} onOpen={onOpen} />)}</div></section>}
         {days.map(([day, list]) => <section key={day}><h2 className="feed-day">{dayTitle(list[0].story.to)}</h2>{list.map(item => <StoryCard key={item.story.key} {...item} onOpen={onOpen} />)}</section>)}
         {items.length > limit && <Button onClick={() => setLimit(limit + STORIES_AT_ONCE)}>{t('showMore', { count: Math.min(STORIES_AT_ONCE, items.length - limit) })}</Button>}
         {cut && <Message tone="note">{t('news.cut')}</Message>}
         {quiet.length > 0 && <p className="feed-quiet">{t('news.quiet')} {quiet.map(project => <button key={project.id} type="button" className="link" onClick={() => onOpen(project.id)}>{project.name}</button>)}</p>}
-        <p className="feed-source">{t('news.source')}</p>
       </div>
       <Splitter pane="watched" after onResize={onResize} />
       <WatchedFiles {...{ projects, overviews, preferences, onOpen }} />
@@ -110,14 +113,15 @@ export function HomePage({ projects, overviews, news, activity, preferences, rea
   </main>;
 }
 
-/** One kind of content in a story: what it is on the left, the content on the right. */
-const Part = ({ label, children }: { label: ReactNode; children: ReactNode }) =>
-  <section className="part"><div className="part-label">{label}</div><div className="part-body">{children}</div></section>;
+/** One kind of content in a story. */
+const Part = ({ label, children }: { label?: ReactNode; children: ReactNode }) =>
+  <section className="part">{label && <div className="part-label">{label}</div>}<div className="part-body">{children}</div></section>;
 
 function StoryCard({ project, story, reports, watched, onOpen }: Item & { onOpen: Open }) {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
   const [allFiles, setAllFiles] = useState(false);
+  const [details, setDetails] = useState<Commit | null>(null);
   const from = time(story.from), to = time(story.to);
   const shown = first(story.commits, SUBJECTS_SHOWN, all);
   const files = first(watched, FILES_SHOWN, allFiles);
@@ -128,16 +132,17 @@ function StoryCard({ project, story, reports, watched, onOpen }: Item & { onOpen
       <span className="facts"><span>{t('summary.commits', { count: story.commits.length })}</span><span>{t('news.files', { count: story.files.length })}</span>
         {story.helpers.length > 0 && <span>{t('recent.with', { names: story.helpers.join(', ') })}</span>}</span>
     </button>
-    <Part label={t('news.subjects')}>
-      <ul className="subjects">{shown.map(commit => <li key={commit.id} title={commit.subject}>{shortSubject(commit.subject, story.area ?? project.name)}</li>)}</ul>
+    <Part>
+      <ul className="subjects">{shown.map(commit => <li key={commit.id}><button type="button" className="subject" title={commit.subject} onClick={() => setDetails(commit)}>{shortSubject(commit.subject, story.area ?? project.name)}</button></li>)}</ul>
       {story.commits.length > shown.length && <button type="button" className="link" onClick={() => setAll(true)}>{t('showMore', { count: story.commits.length - shown.length })}</button>}
     </Part>
-    {watched.length > 0 && <Part label={t('news.watched')}>
+    {watched.length > 0 && <Part>
       <ul className="part-files">{files.map(change => <li key={change.path} className="row"><button type="button" className="row-main" onClick={() => onOpen(project.id, { selection: selectChange(change, project.seen) })}>
         <Star size={13} aria-hidden="true" /><FileName path={change.path} /><StatusTag {...change} /><StatusLetter {...change} /></button></li>)}</ul>
       {watched.length > files.length && <button type="button" className="link" onClick={() => setAllFiles(true)}>{t('showMore', { count: watched.length - files.length })}</button>}
     </Part>}
     {reports.map(report => <ReportText key={report.change.path} {...{ project, report, onOpen }} />)}
+    {details && <CommitDialog projectId={project.id} commit={details.id} subject={details.subject} onClose={() => setDetails(null)} />}
   </article>;
 }
 
@@ -154,7 +159,7 @@ function OpenWork({ project, changes, reports, onOpen }: Uncommitted & { onOpen:
 
 const NAMES_SHOWN = 3;
 /** The folder tells apart what often has the same name, such as SKILL.md. */
-const shortPath = (path: string) => path.split('/').slice(-2).join('/');
+const shortPath = (path: string) => { const parts = path.split('/'); return parts.length > 2 ? `…/${parts.slice(-2).join('/')}` : path; };
 const listOf = (names: string[]) => names.slice(0, NAMES_SHOWN).join(', ') + (names.length > NAMES_SHOWN ? ` +${names.length - NAMES_SHOWN}` : '');
 
 function ReportText({ project, report: { change, entries }, onOpen }: { project: Project; report: Report; onOpen: Open }) {
@@ -184,10 +189,9 @@ function WatchedFiles({ projects, overviews, preferences, onOpen }: Pick<Props, 
     const { changes } = overviews[project.id]?.data ?? {};
     if (!changes) return [];
     const files = changes.filter(change => isWatched(change, project, preferences)).toSorted((a, b) => b.commits - a.commits || a.path.localeCompare(b.path));
-    return [{ project, files, changed: changes.length, skipped: Object.values(project.seen.unread).filter(entry => !entry.opened).length }];
+    return [{ project, files, skipped: Object.values(project.seen.unread).filter(entry => !entry.opened).length }];
   });
   const shown = list.filter(({ files, skipped }) => files.length || skipped);
-  const unwatched = list.filter(({ files, changed }) => changed && !files.length);
   return <aside className="watched" aria-label={t('group.watched')}>
     <h2>{t('group.watched')}</h2>
     {!shown.length && <Message>{t('news.nothingWatched')}</Message>}
@@ -198,6 +202,5 @@ function WatchedFiles({ projects, overviews, preferences, onOpen }: Pick<Props, 
         <FileName path={change.path} /><StatusTag {...change} /><StatusLetter {...change} /></button></li>)}</ul>
       {files.length > first(files, FILES_SHOWN).length && <button type="button" className="link" onClick={() => onOpen(project.id)}>{t('showMore', { count: files.length - FILES_SHOWN })}</button>}
     </section>)}
-    {unwatched.length > 0 && <p className="watched-none">{t('news.unwatched', { list: unwatched.map(({ project, changed }) => `${project.name} (${number(changed)})`).join(', ') })}</p>}
   </aside>;
 }

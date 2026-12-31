@@ -5,13 +5,15 @@ import { Message } from '../components/Controls.tsx';
 import { FileName, StatusLetter, StatusTag } from '../components/FileName.tsx';
 import { day, number, time } from '../lib/format.ts';
 import { groupIntoBlocks, type Block } from '../lib/history.ts';
+import { useKept } from '../lib/kept.ts';
 import { shortSubject } from '../lib/news.ts';
 import type { Commit, Recent } from '../lib/types.ts';
+import { CommitDialog } from './CommitDialog.tsx';
 import type { Select, Selection } from './selection.ts';
 
 const FILES_SHOWN = 100;
 
-interface Props { selection: Selection | null; onSelect: Select }
+interface Props { keep: string; projectId: string; selection: Selection | null; onSelect: Select }
 
 /** Commits, joined by folder and time. */
 export function RecentView({ recent, ...props }: Props & { recent: Recent }) {
@@ -21,7 +23,6 @@ export function RecentView({ recent, ...props }: Props & { recent: Recent }) {
   let last = '';
   return <>
     {recent.cut && <Message tone="note">{t('recent.cut', { count: recent.commits.length })}</Message>}
-    <p className="recent-hint">{t('recent.hint')}</p>
     {blocks.map(block => {
       const label = day(block.to);
       const heading = label !== last && <h3 className="day">{label}</h3>;
@@ -37,10 +38,10 @@ export const useWho = () => {
   return (commit: Pick<Commit, 'author' | 'helpers'>) => commit.author + (commit.helpers.length ? ` ${t('recent.with', { names: commit.helpers.join(', ') })}` : '');
 };
 
-function BlockCard({ block, ...props }: Props & { block: Block }) {
+function BlockCard({ block, keep, ...props }: Props & { block: Block }) {
   const { t } = useTranslation();
   const who = useWho();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useKept(`${keep} ${block.key}`, false);
   const from = time(block.from), to = time(block.to);
   // The same for every commit is said once, at the top.
   const everyone = new Set(block.commits.map(who));
@@ -58,12 +59,13 @@ function BlockCard({ block, ...props }: Props & { block: Block }) {
   </section>;
 }
 
-function CommitItem({ commit, area, who, selection, onSelect }: Props & { commit: Commit; area: string; who: string | null }) {
+function CommitItem({ projectId, commit, area, who, selection, onSelect }: Omit<Props, 'keep'> & { commit: Commit; area: string; who: string | null }) {
   const { t } = useTranslation();
+  const [details, setDetails] = useState(false);
   return <li className="commit">
     <span className="commit-time">{time(commit.time)}</span>
     <div className="commit-text">
-      <p className="commit-subject" title={commit.subject}>{shortSubject(commit.subject, area)}{commit.merge && <span className="tag">{t('recent.merge')}</span>}</p>
+      <p className="commit-subject"><button type="button" className="subject" title={commit.subject} onClick={() => setDetails(true)}>{shortSubject(commit.subject, area)}</button>{commit.merge && <span className="tag">{t('recent.merge')}</span>}</p>
       {who && <p className="commit-facts">{who}</p>}
       <ul>{commit.files.slice(0, FILES_SHOWN).map(file => <li key={file.path} className="row">
         <button type="button" className="row-main" tabIndex={0} aria-current={(selection?.path === file.path && selection.origin.kind === 'commit' && selection.origin.id === commit.id) || undefined}
@@ -72,6 +74,7 @@ function CommitItem({ commit, area, who, selection, onSelect }: Props & { commit
         </button>
       </li>)}</ul>
       {commit.fileCount > FILES_SHOWN && <p className="commit-facts">{t('recent.more', { count: commit.fileCount - FILES_SHOWN, formatted: number(commit.fileCount) })}</p>}
+      {details && <CommitDialog projectId={projectId} commit={commit.id} subject={commit.subject} onClose={() => setDetails(false)} />}
     </div>
   </li>;
 }

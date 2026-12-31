@@ -16,3 +16,13 @@
 .pins li > div { min-width: 0; }
 .pins .is-gone p { color: var(--removed); }
 .nav-alert { flex: none; color: var(--removed); }
+/* In a low window one line has to do; the rest is in the tooltip and in the comparison. */
+@media (max-height: 700px) {
+  .pin-alert { flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 8px; padding: 6px 8px 6px 12px; }
+  .pin-alert > svg { margin: 0; }
+  .pin-alert > div:first-of-type { display: flex; flex: 1 1 230px; gap: 10px; min-width: 0; white-space: nowrap; }
+  .pin-alert > div:first-of-type > :first-child { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .pin-alert blockquote { flex: 0 1000 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+  .pin-alert p { display: none; }
+  .pin-actions { display: flex; }
+}

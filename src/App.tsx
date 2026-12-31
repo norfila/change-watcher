@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FolderPlus, Keyboard, Newspaper, PinOff, Settings, X } from 'lucide-react';
 import { Button, IconButton, Loading, Message } from './components/Controls.tsx';
+import { Cut } from './components/Cut.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { Splitter, paneStyle } from './components/Splitter.tsx';
 import type { Pane } from './components/Splitter.tsx';
@@ -18,8 +19,9 @@ import { SettingsDialog } from './features/SettingsDialog.tsx';
 import i18n, { resolveLanguage } from './i18n/index.ts';
 import { backend, errorCode } from './lib/backend.ts';
 import { number, splitPath } from './lib/format.ts';
+import { keep } from './lib/kept.ts';
 import { forgetUnread, openedFile, receipt, seenAll, seenFile } from './lib/seen.ts';
-import { isTyping, useShortcuts } from './lib/shortcuts.ts';
+import { isTyping, refocus, useShortcuts } from './lib/shortcuts.ts';
 import type { Change, Pin, Project, Seen, State } from './lib/types.ts';
 import { useActivity } from './lib/useActivity.ts';
 import { useNews } from './lib/useNews.ts';
@@ -29,6 +31,7 @@ import { isWatched, moveStars, starMoves, toggleStar } from './lib/watched.ts';
 import type { Move } from './lib/watched.ts';
 
 interface Notice { text: string; error?: boolean; undo?: () => void }
+const NOTICE_SHOWN = 10_000;
 const none: Project[] = [];
 const noPatterns: string[] = [];
 
@@ -38,15 +41,17 @@ export default function App() {
   // What is on the screen may be a moment older than the last key press.
   const latest = useRef<State | null>(null);
   const setState = useCallback((next: State) => { latest.current = next; show(next); }, []);
-  const [open, setOpen] = useState<{ id: string | null; first: Target }>({ id: null, first: {} });
+  const [openId, setOpenId] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
+  /** Under the pointer or with the focus, a notice stays. */
+  const [held, setHeld] = useState(false);
   const [dialog, setDialog] = useState<'settings' | 'news' | 'rename' | 'remove' | 'keys' | null>(null);
   const projects = state?.projects ?? none;
   const overviews = useOverviews(projects, refresh);
   const pins = usePins(projects, refresh, state?.preferences);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const project = projects.find(p => p.id === open.id);
+  const project = projects.find(p => p.id === openId);
   const inNews = useMemo(() => projects.filter(p => !p.newsHidden), [projects]);
   const news = useNews(!project, inNews, overviews, state?.preferences.reports ?? noPatterns);
   const activity = useActivity(!project, inNews, refresh);
@@ -79,10 +84,12 @@ export default function App() {
     return () => window.removeEventListener('focus', reload);
   }, [reload]);
   useEffect(() => {
-    if (!notice || notice.error) return;
-    const timer = setTimeout(() => setNotice(null), 10_000);
+    if (!notice) setHeld(false);
+    if (!notice || notice.error || held) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_SHOWN);
     return () => clearTimeout(timer);
-  }, [notice]);
+  }, [notice, held]);
+  useEffect(refocus, [notice, openId]);
   // Also with nothing but an error to show.
   const ready = state !== null || notice !== null;
   const { language, theme } = state?.preferences ?? { language: 'system', theme: 'system' };
@@ -95,13 +102,38 @@ export default function App() {
   useEffect(() => { if (ready) document.documentElement.dataset.theme = theme; }, [ready, theme]);
   useEffect(() => { if (ready) void backend.showWindow(); }, [ready]);
 
+  /** The pages one came from. */
+  const trail = useRef<(string | null)[]>([]);
+  const back = useRef(() => {});
+  back.current = () => {
+    let id = trail.current.pop();
+    while (id === openId || (id && !projects.some(project => project.id === id))) id = trail.current.pop();
+    if (id !== undefined) setOpenId(id);
+  };
+  useEffect(() => {
+    // The key on the side of the mouse.
+    const press = (event: MouseEvent) => { if (event.button === 3 && !document.querySelector('[role=dialog], [role=menu]')) { event.preventDefault(); back.current(); } };
+    window.addEventListener('mouseup', press);
+    return () => window.removeEventListener('mouseup', press);
+  }, []);
+  /** Without a target the page is as it was left. */
+  function goTo(id: string | null, target?: Target) {
+    if (id !== null && target) {
+      const page = `project ${id}`;
+      keep(`${page} view`, 'changes'); keep(`${page} start`, 'seen'); keep(`${page} branch`, '');
+      keep(`${page} filter`, target.filter ?? ''); keep(`${page} picked`, { changes: target.selection ?? null });
+    }
+    if (id !== openId) trail.current.push(openId);
+    setOpenId(id);
+  }
+
   async function add() {
     try {
       const paths = await backend.pickFolders(t('pickFolder'));
       if (!paths.length) return;
       const { state: next, added, skipped } = await backend.addProjects(paths);
       setState(next);
-      if (added.length === 1) setOpen({ id: added[0], first: {} });
+      if (added.length === 1) goTo(added[0]);
       const list = skipped.map(({ path, code }) => `${path} (${t(`error.${code}`)})`).join('; ');
       setNotice({ text: [added.length && t('added', { count: added.length }), list && t('skipped', { list })].filter(Boolean).join(' '), error: !added.length });
     } catch (error) {
@@ -152,6 +184,7 @@ export default function App() {
 
   useShortcuts((event, target) => {
     if (isTyping(target)) return;
+    if (event.key === 'BrowserBack' || (event.altKey && event.key === 'ArrowLeft')) { event.preventDefault(); back.current(); return; }
     if (event.key === '?') { event.preventDefault(); setDialog('keys'); }
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z' && notice?.undo) { event.preventDefault(); notice.undo(); }
   });
@@ -161,13 +194,13 @@ export default function App() {
   if (!state) return <div className="center">{notice ? <Message tone="error">{notice.text}</Message> : <Loading />}</div>;
   return <div className={`app ${state.preferences.colorNames ? 'has-coloured-names' : ''} ${state.preferences.hideZeros ? 'hides-zeros' : ''}`} style={paneStyle(state.preferences.panes, 'sidebar')} onContextMenu={fileMenu.onContextMenu}>
     <aside className="sidebar">
+      <button type="button" className="nav" aria-current={!project || undefined} onClick={() => goTo(null)}><Newspaper size={16} aria-hidden="true" /><span>{t('news.title')}</span></button>
       <nav aria-label={t('projects')}>
-        <button type="button" className="nav" aria-current={!project || undefined} onClick={() => setOpen({ id: null, first: {} })}><Newspaper size={16} aria-hidden="true" /><span>{t('news.title')}</span></button>
         <h2>{t('projects')}</h2>
         {projects.map(p => {
           const overview = overviews[p.id];
-          return <button key={p.id} type="button" className="nav" title={p.newsHidden ? `${p.path}\n${t('newsChoice.hidden')}` : p.path} aria-current={p.id === open.id || undefined} onClick={() => setOpen({ id: p.id, first: {} })}>
-            <span>{p.name}</span>{pins[p.id]?.some(needsLook) && <PinOff size={14} className="nav-alert" aria-label={t('pins.titleGone')} />}{overview?.error ? <span className="badge is-error">!</span> : !!overview?.data?.changes.length && <span className="badge">{number(overview.data.changes.length)}</span>}
+          return <button key={p.id} type="button" className="nav" title={p.newsHidden ? `${p.path}\n${t('newsChoice.hidden')}` : p.path} aria-current={p.id === openId || undefined} onClick={() => goTo(p.id)}>
+            <span><Cut text={p.name} end={10} /></span>{pins[p.id]?.some(needsLook) && <PinOff size={14} className="nav-alert" aria-label={t('pins.titleGone')} />}{overview?.error ? <span className="badge is-error">!</span> : !!overview?.data?.changes.length && <span className="badge">{number(overview.data.changes.length)}</span>}
           </button>;
         })}
       </nav>
@@ -177,11 +210,15 @@ export default function App() {
     </aside>
     <Splitter pane="sidebar" onResize={setPane} />
     {project
-      ? <ProjectPage key={project.id} project={project} preferences={state.preferences} sinceLook={overviews[project.id]} refresh={refresh} first={open.first} pins={pins[project.id]} pinActions={pinActions} onPin={setDraft} onRefresh={reload}
+      ? <ProjectPage key={project.id} project={project} preferences={state.preferences} sinceLook={overviews[project.id]} refresh={refresh} pins={pins[project.id]} pinActions={pinActions} onPin={setDraft} onRefresh={reload}
           onRename={() => setDialog('rename')} onRemove={() => setDialog('remove')}
           onResize={setPane}
           onPreference={change => save(() => backend.savePreferences({ ...latest.current!.preferences, ...change }))}
-          onStar={change => save(() => backend.setStarred(project.id, toggleStar(change, project.starred)))}
+          onStar={change => {
+            const before = project.starred, after = toggleStar(change, before), { name } = splitPath(change.path);
+            // The row moves to another group, so say where it went.
+            save(() => backend.setStarred(project.id, after), { text: t(after.length > before.length ? 'starred' : 'unstarred', { name }), undo: () => save(() => backend.setStarred(project.id, before), null) });
+          }}
           onSeenAll={overview => {
             const watched = (change: Change) => isWatched(change, project, state.preferences);
             const { files, opened, unread } = receipt(project.seen, overview, watched);
@@ -192,9 +229,9 @@ export default function App() {
           onOpened={(path, change) => setSeen(project.id, seen => openedFile(seen, path, change))}
           onForget={path => setSeen(project.id, seen => forgetUnread(seen, path), t('unread.forgotten', { name: path === undefined ? t('unread.all') : splitPath(path).name }))} />
       : projects.length
-        ? <HomePage projects={inNews} {...{ overviews, news, activity, readAt, pins, pinActions }} preferences={state.preferences} onChoose={() => setDialog('news')} onRefresh={reload} onResize={setPane} onOpen={(id, first = {}) => setOpen({ id, first })} />
+        ? <HomePage projects={inNews} hidden={projects.length - inNews.length} {...{ overviews, news, activity, readAt, pins, pinActions }} preferences={state.preferences} onChoose={() => setDialog('news')} onRefresh={reload} onResize={setPane} onOpen={goTo} />
         : <main className="center"><section className="welcome"><h1>{t('welcome.title')}</h1><p>{t('welcome.text')}</p><Button primary onClick={() => void add()}><FolderPlus size={16} aria-hidden="true" />{t('addProject')}</Button></section></main>}
-    <div className="notice-area" aria-live="polite">{notice && <div className={`notice ${notice.error ? 'is-error' : ''}`}>
+    <div className="notice-area" aria-live="polite">{notice && <div className={`notice ${notice.error ? 'is-error' : ''}`} onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
       <span>{notice.text}</span>{notice.undo && <Button onClick={notice.undo}>{t('undo')}</Button>}<IconButton label={t('close')} onClick={() => setNotice(null)}><X size={14} /></IconButton></div>}</div>
     {fileMenu.menu}
     {dialog === 'settings' && <SettingsDialog preferences={state.preferences} onClose={() => setDialog(null)} onSave={preferences => { setDialog(null); save(() => backend.savePreferences(preferences)); }} />}
@@ -205,7 +242,7 @@ export default function App() {
     {dialog === 'rename' && project && <RenameDialog project={project} onClose={() => setDialog(null)} onSave={name => { setDialog(null); save(() => backend.renameProject(project.id, name)); }} />}
     {dialog === 'remove' && project && <Dialog title={t('remove.title', { name: project.name })} onClose={() => setDialog(null)}>
       <header><h2>{t('remove.title', { name: project.name })}</h2></header><p>{t('remove.text')}</p>
-      <footer><Button data-autofocus onClick={() => setDialog(null)}>{t('cancel')}</Button><Button primary onClick={() => { setDialog(null); setOpen({ id: null, first: {} }); save(() => backend.removeProject(project.id)); }}>{t('remove.confirm')}</Button></footer>
+      <footer><Button data-autofocus onClick={() => setDialog(null)}>{t('cancel')}</Button><Button primary onClick={() => { setDialog(null); goTo(null); save(() => backend.removeProject(project.id)); }}>{t('remove.confirm')}</Button></footer>
     </Dialog>}
   </div>;
 }

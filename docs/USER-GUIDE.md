@@ -5,17 +5,18 @@ What each part of Change Watcher shows and how it counts. For a short overview, 
 ## News
 
 - **News:** the start page tells what was done in all projects that you have not marked as seen yet, with commit titles and the new text of handovers and decision logs. These are the agents' own words, not a summary by the app.
-- **The day:** above the news, a timeline shows when work was done in each project, with a thin line for every commit and small bars for the last 14 days. Click a stretch of work to list its commits.
-- **Only the news you want:** the icon at the top right of the News page chooses which projects it shows. The others stay in the list with their number.
+- **The day:** above the news, a timeline shows when work was done in each project, with a thin line for every commit and small bars for the last 14 days. It lists the projects with commits on that day; a link below shows the others. Click a stretch of work to list its commits right below it, and the date to fold the day. In a low window it starts folded.
+- **Only the news you want:** the icon at the top right of the News page chooses which projects it shows. The others stay in the list with their number, and the page says how many are hidden.
+- **A commit in full:** click the title of a commit to see its message and files, here and in Recent work.
 
 ## Changes in a project
 
 - **Since you last marked it as seen:** many commits to one file become one comparison. "Mark all as seen" sets a new starting point and says how many of the files you had opened. It works in every view and always marks everything that is new, not only what is listed; the button has the number, and you can undo it. Watched files you never opened stay listed, compared with the version from before.
 - **What is not committed:** click the number with the amber dot to see only the files that are not committed yet, compared with the last commit. Files you already marked as seen are included.
-- **As a list or by folder:** the list has watched files (rules, skills and what you star) at the top; the folder view shows where each file is.
+- **As a list or by folder:** the list has watched files (rules, skills and what you star) at the top, and sorts the others by folder and name; the folder view shows where each file is.
 - **Lines per file:** the list has the same numbers as the comparison, such as `+12 −3`. A zero is left out. All of a new file counts as added; the comparison says if lines were removed from it later, and shows its first version.
 - **What happened to a file:** a letter at the end of the row, as in Visual Studio Code: `A` added, `D` deleted, `R` renamed or moved. A file without a letter was changed. `AD` was created and deleted since you last looked; its last text can still be read. The settings can turn off the coloured names and bring back `+0` and `−0`.
-- **Pinned sentences:** pin a sentence such as "never push", and the app warns you when it is no longer in its file, with the commit that removed it. Only the wording is checked; a new sentence that weakens the old one goes unnoticed.
+- **Pinned sentences:** pin a sentence such as "never push", and the app warns you when it is no longer in its file, with the commit that removed it. If you mark text in a comparison to pin it, whole words are taken. Only the wording is checked; a new sentence that weakens the old one goes unnoticed.
 - **Another branch:** if a project has more than one branch, choose one at the top to see what it changed since it split off, file by file. Your folder stays on its branch.
 
 ## Comparing a file
@@ -27,7 +28,7 @@ What each part of Change Watcher shows and how it counts. For a short overview, 
 ## The history of a project
 
 - **Recent work:** the commits of the last days on all branches, seen or not, grouped by folder. A new group starts after a pause of an hour.
-- **Map:** where a lot changed in the last 7, 14 or 30 days. The area is the number of changed lines, added up over all commits of the current branch, and colour marks what you have not marked as seen yet. Click a folder to go in, a file to compare it. Files from commits that added or deleted 100 or more at once, such as a library, are left out unless you want them.
+- **Map:** where a lot changed in the last 7, 14 or 30 days. The area is the number of changed lines, added up over all commits of the current branch, and colour marks what you have not marked as seen yet. Click a folder to go in, a file to compare it. Files too small for a name share one tile; click it to see them. Files from commits that added or deleted 100 or more at once, such as a library, are left out unless you want them.
 - **Back and forth:** next to the map, the files whose own new lines were replaced or removed again in three or more commits. It can be a sign of trouble, or just polishing.
 - **Graph:** all commits on all branches, with the lines where they split and merge, the names of branches and tags, and what is not committed yet. A click on a commit shows its message and files.
 
@@ -35,8 +36,9 @@ What each part of Change Watcher shows and how it counts. For a short overview, 
 
 - **Open a file:** right-click a file to open it with its usual program or to show it in its folder. Scripts and web pages are only opened as text, so they can't run by accident.
 - **Your own names:** the pencil next to a project's name renames it in the app; the folder keeps its name.
-- **Keyboard:** arrow keys go through the files, Enter marks one as seen and opens the next, F8 jumps to the next change. `?` shows all keys. On a MacBook, hold `fn` for F8 and F10.
+- **Keyboard:** arrow keys go through the files, Enter marks one as seen and opens the next, F8 jumps to the next change. `Alt` + `←` or the back button of the mouse goes back to the page before. `?` shows all keys. On a MacBook, hold `fn` for F8 and F10.
 - The borders between the panes can be dragged; a double-click resets them.
+- **Coming back:** as long as the app is open, a page keeps its filter, its open file and your place in the list.
 
 ## It only reads
 
