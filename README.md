@@ -47,7 +47,7 @@ It was tried on macOS 27 with Apple silicon, but not on an Intel Mac or an older
 **Linux** (Ubuntu 24.04, Debian 13 or newer), from version 0.3.0 on:
 
 - `-linux-x64.deb` is for most computers, `-linux-arm64.deb` for those with an ARM processor.
-- Install it from the folder it is in, for example: `sudo apt install ./change-watcher-0.3.0-linux-x64.deb`
+- Install it from the folder it is in, for example: `sudo apt install ./change-watcher-0.4.0-linux-x64.deb`
 
 It was tried on Ubuntu 26.04 with an ARM processor. The x64 version was only built, checked and started automatically.
 

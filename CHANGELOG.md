@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.0] - 2026-12-31
 
 ### Added
 - The projects in the list on the left can be put in any order: drag them, or use Alt + ↑ and Alt + ↓. News, the day and the dialogs follow it. "Sort all by name" brings back the old order; until you move a project, nothing changes.
