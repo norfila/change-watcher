@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCheck, GitBranch, Pencil, Pin, RefreshCw, Trash2 } from 'lucide-react';
 import { Button, IconButton, Loading, Message } from '../components/Controls.tsx';
@@ -78,6 +78,16 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, pins, pi
   // Works in every view and always marks everything since the last look. That can be more than the list shows, so the button says how much.
   const canMark = !branch && !!all && canMarkAll(all);
   const unmarked = all?.changes.length ?? 0;
+  // Also when it was marked from the menu in the sidebar: the open file is not new any more.
+  const seenAt = useRef(project.seen.at);
+  useLayoutEffect(() => {
+    const before = seenAt.current ?? 0;
+    seenAt.current = project.seen.at;
+    // Not when it was undone; a file opened since then stays.
+    if ((project.seen.at ?? 0) <= before) return;
+    if (start === 'seen' && !branch) setSelection(null, 'changes');
+    if (sinceSeen) setExpanded(false);
+  }, [project.seen.at]);
   const showStart = (value: string) => { setStart(value); setSelection(null); };
   const close = () => { setSelection(null); setExpanded(false); };
   function showBranch(id: string) { setBranchId(id); setView('changes'); setFilter(''); setSelection(null, 'changes'); setExpanded(false); }
@@ -133,7 +143,7 @@ export function ProjectPage({ project, preferences, sinceLook, refresh, pins, pi
       <IconButton label={t('pins.title')} onClick={() => onPin({ text: '', path: null })}><Pin size={16} /></IconButton>
       <IconButton label={t('remove.action')} onClick={onRemove}><Trash2 size={16} /></IconButton>
       <IconButton label={t('refresh')} className={overview.busy || (branch && work.busy) ? 'is-busy' : ''} onClick={onRefresh}><RefreshCw size={16} /></IconButton>
-      <Button primary disabled={!canMark} title={branch ? t('branch.markAll', { here }) : canMark ? t('markAllHint') : undefined} onClick={() => { if (all) onSeenAll(all); if (start === 'seen' && !branch) setSelection(null, 'changes'); if (sinceSeen) setExpanded(false); }}><CheckCheck size={16} aria-hidden="true" />
+      <Button primary disabled={!canMark} title={branch ? t('branch.markAll', { here }) : canMark ? t('markAllHint') : undefined} onClick={() => { if (all) onSeenAll(all); }}><CheckCheck size={16} aria-hidden="true" />
         {branch || !all || (canMark && !unmarked) ? t('markAll') : canMark ? t('markAllCount', { count: unmarked, formatted: number(unmarked) }) : t('allSeen')}</Button>
     </header>
     <nav className="tabs" aria-label={t('tab.label')}>

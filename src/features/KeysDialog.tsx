@@ -4,7 +4,7 @@ import { IconButton } from '../components/Controls.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 import { isMac } from '../lib/shortcuts.ts';
 
-const KEYS = ['move', 'fold', 'seen', 'step', 'commit', 'scroll', 'star', 'pin', 'filter', 'menu', 'close', 'back', 'undo', 'help'] as const;
+const KEYS = ['move', 'fold', 'seen', 'step', 'commit', 'scroll', 'star', 'pin', 'filter', 'menu', 'place', 'close', 'back', 'undo', 'help'] as const;
 
 export function KeysDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();

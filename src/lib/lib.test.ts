@@ -6,6 +6,7 @@ import { matches } from './patterns.ts';
 import { perDay, stretchesOf, workDays } from './day.ts';
 import { areaOf, dayOf, groupIntoBlocks } from './history.ts';
 import { backAndForth, joinSmall, placeTiles, tilesOf } from './map.ts';
+import { moveTo } from './order.ts';
 import { commitAt, commitLabels, foldUnchanged, sideBySide } from './rows.ts';
 import { canMarkAll, forgetUnread, openedFile, receipt, seenAll, seenFile, settled } from './seen.ts';
 import { newEntries, plain, shortSubject, storiesOf } from './news.ts';
@@ -17,6 +18,12 @@ import type { Change, Commit, FileChurn, LineCount, Overview, Row, Seen } from '
 const commit = (id: string, time: number, ...paths: string[]): Commit => ({
   id, time, subject: id, author: '', helpers: [], merge: false, fileCount: paths.length,
   files: paths.map(path => ({ path, oldPath: null, status: 'modified' })),
+});
+
+test('moving an entry of a list', () => {
+  const list = ['a', 'b', 'c', 'd'].map(id => ({ id })), after = (id: string, to: number) => moveTo(list, id, to).map(entry => entry.id).join('');
+  assert.deepEqual([after('d', 0), after('a', 4), after('a', 2), after('c', 1)], ['dabc', 'bcda', 'bacd', 'acbd']);
+  assert.ok([['b', 1], ['b', 2], ['gone', 0]].every(([id, to]) => moveTo(list, id as string, to as number) === list), 'nothing to do');
 });
 
 test('patterns', () => {

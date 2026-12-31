@@ -36,7 +36,7 @@
     "move": { "keys": "↑ | ↓", "text": "Vorherige oder nächste Datei, im Graph Commit" }, "fold": { "keys": "← | →", "text": "Ordner zu- oder aufklappen (bei Anordnung nach Ordnern)" }, "seen": { "keys": "Enter", "text": "Als gesehen markieren, weiter zur nächsten Datei" },
     "step": { "keys": "F8 | Umschalt + F8", "text": "Nächste oder vorherige Änderung in der Datei" }, "commit": { "keys": "C", "text": "Details zum Commit der gewählten Änderung" }, "scroll": { "keys": "Leertaste | Umschalt + Leertaste", "text": "Im Vergleich blättern" },
     "star": { "keys": "S", "text": "Datei beobachten oder nicht mehr beobachten" }, "pin": { "keys": "P", "text": "Markierten Satz anheften" }, "filter": { "keys": "{{mod}} + F", "text": "Dateien filtern" },
-    "menu": { "keys": "Umschalt + F10", "text": "Datei öffnen oder im Ordner zeigen (oder Rechtsklick)" }, "close": { "keys": "Esc", "text": "Vergleich schließen" }, "back": { "keys": "Alt + ←", "text": "Zurück zur vorigen Seite (oder die Zurück-Taste der Maus)" }, "undo": { "keys": "{{mod}} + Z", "text": "Rückgängig, solange der Hinweis zu sehen ist" }, "help": { "keys": "?", "text": "Diese Übersicht zeigen" }
+    "menu": { "keys": "Umschalt + F10", "text": "Menü der Datei oder des Projekts (oder Rechtsklick)" }, "place": { "keys": "Alt + ↑ | Alt + ↓", "text": "Projekt in der Liste links nach oben oder unten verschieben" }, "close": { "keys": "Esc", "text": "Vergleich schließen" }, "back": { "keys": "Alt + ←", "text": "Zurück zur vorigen Seite (oder die Zurück-Taste der Maus)" }, "undo": { "keys": "{{mod}} + Z", "text": "Rückgängig, solange der Hinweis zu sehen ist" }, "help": { "keys": "?", "text": "Diese Übersicht zeigen" }
   },
   "undone": { "tag": "rückgängig", "note": "Nachdem du diese Datei als gesehen markiert hast, wurden ihre Änderungen rückgängig gemacht.", "gone": "Sie waren damals nicht committet, daher kann die App sie nicht zeigen." },
   "movedFrom": "Verschoben von {{path}}",
@@ -83,6 +83,7 @@
   "discard": { "text": "Deine Änderungen verwerfen?", "keep": "Weiter bearbeiten", "drop": "Verwerfen" },
   "rename": { "title": "Projekt umbenennen", "name": "Name in dieser App", "hint": "Der Ordner heißt weiterhin „{{folder}}“. Lass das Feld leer, um diesen Namen zu verwenden.", "save": "Umbenennen" },
   "newsChoice": { "title": "Projekte für Neuigkeiten wählen", "hint": "Ein Projekt ohne Haken bleibt mit seiner Zahl in der Liste links.", "done": "Fertig", "hidden": "In Neuigkeiten ausgeblendet" },
+  "projectMenu": { "hide": "In den Neuigkeiten ausblenden", "show": "In den Neuigkeiten zeigen", "up": "Nach oben", "down": "Nach unten", "sort": "Alle nach Namen sortieren", "hidden": "{{name}} ist in den Neuigkeiten jetzt ausgeblendet.", "shown": "{{name}} steht wieder in den Neuigkeiten.", "sorted": "Die Projekte sind nach Namen sortiert." },
   "remove": { "action": "Aus der Liste entfernen", "title": "{{name}} aus der Liste entfernen?", "text": "Die App vergisst, was du dort gesehen hast. Der Ordner selbst bleibt unberührt.", "confirm": "Entfernen" },
   "prefs": {
     "lists": "Dateilisten", "colorNames": "Namen neuer und gelöschter Dateien einfärben", "hideZeros": "+0 und −0 weglassen", "language": "Sprache", "theme": "Darstellung", "system": "Wie das System", "light": "Hell", "dark": "Dunkel",

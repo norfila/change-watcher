@@ -13,6 +13,8 @@ export const backend = {
   /** An empty name brings back the folder's name. */
   renameProject: (id: string, name: string) => invoke<State>('rename_project', { id, name }),
   setNewsHidden: (id: string, hidden: boolean) => invoke<State>('set_news_hidden', { id, hidden }),
+  /** Without an order they are sorted by name again. */
+  arrangeProjects: (order: string[] | null) => invoke<State>('arrange_projects', { order }),
   removeProject: (id: string) => invoke<State>('remove_project', { id }),
   /** `starred`: the stars, if some of them moved along with their files. */
   setSeen: (id: string, seen: Seen, starred: string[] | null) => invoke<State>('set_seen', { id, seen, starred }),
@@ -46,6 +48,7 @@ export const backend = {
   opening: (id: string, path: string) => invoke<Opening>('opening', { id, path }),
   openFile: (id: string, path: string) => invoke<void>('open_file', { id, path }),
   showInFolder: (id: string, path: string) => invoke<void>('show_in_folder', { id, path }),
+  openProject: (id: string) => invoke<void>('open_project', { id }),
   compare: (id: string, old: Side, next: Side) => invoke<Comparison>('compare', { id, old, new: next }),
 };
 

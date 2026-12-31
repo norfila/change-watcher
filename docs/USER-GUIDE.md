@@ -34,8 +34,10 @@ What each part of Change Watcher shows and how it counts. For a short overview, 
 
 ## Getting around
 
+- **Your own order:** drag a project in the list on the left to another place, or select it and press `Alt` + `↑` or `↓`. Esc stops a drag. The News page follows the same order. New projects then come at the end. "Sort all by name" in the right-click menu goes back to the order by name.
+- **Menu of a project:** right-click a project in the list to open its folder, mark everything as seen, see its pinned sentences, hide it from News, move, rename or remove it.
 - **Open a file:** right-click a file to open it with its usual program or to show it in its folder. Scripts and web pages are only opened as text, so they can't run by accident.
-- **Your own names:** the pencil next to a project's name renames it in the app; the folder keeps its name.
+- **Your own names:** the pencil next to a project's name renames it in the app, and so does the right-click menu in the list; the folder keeps its name.
 - **Keyboard:** arrow keys go through the files, Enter marks one as seen and opens the next, F8 jumps to the next change. `Alt` + `←` or the back button of the mouse goes back to the page before. `?` shows all keys. On a MacBook, hold `fn` for F8 and F10.
 - The borders between the panes can be dragged; a double-click resets them.
 - **Coming back:** as long as the app is open, a page keeps its filter, its open file and your place in the list.
@@ -47,7 +49,7 @@ The app never changes anything in a project, not even Git's own files.
 - All access is in `crates/repo-reader`, which has no function that writes. `clippy.toml` bans the known calls that could, as a safety net for later changes.
 - It reads Git data with a built-in library (libgit2) without network support. It never starts `git` or a hook.
 - The proof is a test that compares every file and time stamp of a repository, `.git` included, before and after all functions have run.
-- It starts another program only when you open a file from the right-click menu (`src-tauri/src/open.rs`). What you do in that program can of course change the file.
+- It starts another program only when you open a file or folder from a right-click menu (`src-tauri/src/open.rs`). What you do in that program can of course change the file.
   - Known document types, images and code that can't run by itself open with the program your system has set for them.
   - Scripts, unknown text files, and web pages, SVG and XML files, which can contain scripts, open in Notepad, TextEdit or, on Linux, the program your system has set for plain text. If that is a web browser, they are only shown in their folder.
   - Programs, other unknown files and files that usually hold keys are only shown in their folder.

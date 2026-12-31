@@ -145,6 +145,12 @@ fn set_news_hidden(app: App, id: String, hidden: bool) -> Result<State> {
     change_project(&app, &id, |project| project.news_hidden = hidden)
 }
 
+/// The order in the list; without one they are sorted by name.
+#[tauri::command(async)]
+fn arrange_projects(app: App, order: Option<Vec<String>>) -> Result<State> {
+    change(&app, |state| state.arrange(order.as_deref()))
+}
+
 /// Takes the project off the list. The folder itself is not touched.
 #[tauri::command(async)]
 fn remove_project(app: App, id: String) -> Result<State> {
@@ -324,6 +330,16 @@ fn show_in_folder(app: App, id: String, path: String) -> Result<()> {
     open::show(&path)
 }
 
+/// Shows the project's folder in the file manager, also when its Git history can't be read.
+#[tauri::command(async)]
+fn open_project(app: App, id: String) -> Result<()> {
+    let path = project(&app, &id)?.path;
+    if !path.is_dir() {
+        return Err(Error::new("folderMissing", path.display().to_string()));
+    }
+    open::open(&path, Opening::Folder)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -347,7 +363,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            show_window, load_state, save_preferences, add_projects, rename_project, set_news_hidden, remove_project, set_seen, set_starred, set_pins, find_sentence, trace_sentence, list_files, overview, removed_lines, work_since, recent, activity, churn, branches, branch_work, graph, commit, file_history, version_counts, compare, line_counts, origins, opening, open_file, show_in_folder
+            show_window, load_state, save_preferences, add_projects, rename_project, set_news_hidden, arrange_projects, remove_project, set_seen, set_starred, set_pins, find_sentence, trace_sentence, list_files, overview, removed_lines, work_since, recent, activity, churn, branches, branch_work, graph, commit, file_history, version_counts, compare, line_counts, origins, opening, open_file, show_in_folder, open_project
         ])
         .run(tauri::generate_context!())
         .expect("the app window could not be opened");

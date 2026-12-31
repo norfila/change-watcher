@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- The projects in the list on the left can be put in any order: drag them, or use Alt + ↑ and Alt + ↓. News, the day and the dialogs follow it. "Sort all by name" brings back the old order; until you move a project, nothing changes.
+- A right click on a project opens a menu: open its folder, mark all as seen, pinned sentences, hide it from News, move, rename or remove it. The project need not be open.
 - Alt + ← and the back button of the mouse go back to the page before.
 - Everything is as you left it when you come back to a page: the filter, the open file, folded groups and the place in the list, as long as the app is open.
 - A dialog asks before it throws away what you typed.

@@ -112,6 +112,8 @@ pub struct Pin {
 pub struct State {
     pub preferences: Preferences,
     pub projects: Vec<Project>,
+    /// Whether the user put the projects in an order of their own. Until then they are sorted by name.
+    pub own_order: bool,
     /// The highest number a project ever had.
     pub last_id: u64,
 }
@@ -143,8 +145,21 @@ impl State {
         self.sort();
     }
 
+    /// By name, unless the user has an order of their own; then new projects stay at the end.
     pub fn sort(&mut self) {
-        self.projects.sort_by_key(|p| p.name.to_lowercase());
+        if !self.own_order {
+            self.projects.sort_by_key(|p| p.name.to_lowercase());
+        }
+    }
+
+    /// Puts the projects in the order of these numbers, or by name again without any. It only moves them:
+    /// numbers that are not in the list do nothing, and projects that are not named follow at the end.
+    pub fn arrange(&mut self, order: Option<&[String]>) {
+        self.own_order = order.is_some();
+        if let Some(order) = order {
+            self.projects.sort_by_key(|p| order.iter().position(|id| *id == p.id).unwrap_or(order.len()));
+        }
+        self.sort();
     }
 }
 
@@ -279,12 +294,35 @@ mod tests {
     }
 
     #[test]
+    fn an_own_order_stays_until_it_is_given_up() {
+        let temp = tempfile::tempdir().unwrap();
+        let own = temp.path().join("own");
+        let mut store = Store::open(own.clone());
+        let named = |name: &str| Project { name: name.into(), ..project(&temp.path().join(name)) };
+        store.change(|s| { for name in ["c", "a", "b"] { s.add(named(name)); } s.sort(); }).unwrap();
+        let names = |store: &Store| store.state.projects.iter().map(|p| p.name.clone()).collect::<Vec<_>>().join(" ");
+        assert_eq!(names(&store), "a b c");
+        let ids = |list: &[&str]| list.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+        // "c" has the number 1, "a" 2 and "b" 3.
+        store.change(|s| s.arrange(Some(&ids(&["3", "1", "2"])))).unwrap();
+        assert_eq!(names(&Store::open(own.clone())), "b c a");
+        store.change(|s| s.rename("3", "z")).unwrap();
+        store.change(|s| { s.add(named("0")); s.sort(); }).unwrap();
+        assert_eq!(names(&store), "z c a 0", "a new name and a new project change nothing in the order");
+        store.change(|s| s.arrange(Some(&ids(&["2", "99", "2"])))).unwrap();
+        assert_eq!(names(&store), "a z c 0", "no project is lost or doubled");
+        store.change(|s| s.arrange(None)).unwrap();
+        assert_eq!(names(&Store::open(own)), "0 a c z");
+    }
+
+    #[test]
     fn settings_from_an_older_version_still_load() {
         let temp = tempfile::tempdir().unwrap();
         fs::write(temp.path().join("settings.json"), r#"{"preferences":{"language":"de","theme":"dark"},"projects":[{"id":"1","name":"a","path":"a","seen":{"at":5,"commit":null,"files":{"a.md":{"fingerprint":"f"}}}}]}"#).unwrap();
         let state = Store::open(temp.path().into()).state;
         assert_eq!((state.projects[0].seen.files.len(), state.projects[0].seen.unread.len()), (1, 0));
         assert!(state.projects[0].pins.is_empty() && !state.projects[0].news_hidden);
+        assert!(!state.own_order);
         let preferences = state.preferences;
         assert_eq!((preferences.language.as_str(), preferences.layout.as_str(), preferences.files.as_str()), ("de", "inline", "list"));
         assert_eq!(preferences.reports, ["HANDOVER.md", "DECISIONS.md"]);

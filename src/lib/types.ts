@@ -18,7 +18,8 @@ export interface Pin { path: string; text: string; at: number }
 export type Found = 'here' | 'missing' | 'fileGone' | 'unreadable';
 /** The newest version with a lost sentence, and the commit that took it out, if there is one. */
 export interface Trace { last: Version; lost: Version | null }
-export interface State { preferences: Preferences; projects: Project[] }
+/** `ownOrder`: the user arranged the projects; otherwise they are sorted by name. */
+export interface State { preferences: Preferences; projects: Project[]; ownOrder: boolean }
 export type Status = 'added' | 'deleted' | 'modified' | 'renamed' | 'untracked' | 'conflict';
 export interface Change {
   path: string; oldPath: string | null; status: Status; uncommitted: boolean;

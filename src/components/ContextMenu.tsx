@@ -3,7 +3,8 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import './context-menu.css';
 
-export interface MenuItem { label: string; hint?: string; icon: ReactNode; onSelect: () => void }
+/** `apart`: a line above it. `off`: it can't be chosen now, but keeps its place. */
+export interface MenuItem { label: string; hint?: string; icon: ReactNode; apart?: boolean; off?: boolean; onSelect: () => void }
 
 const MARGIN = 8;
 
@@ -46,8 +47,8 @@ export function ContextMenu({ title, x, y, items, note, onClose }: { title: stri
 
   return createPortal(<div ref={menu} className="context-menu" role="menu" aria-label={title} tabIndex={-1} style={position} onKeyDown={onKeyDown} onContextMenu={event => event.preventDefault()}>
     <p className="context-menu-title" title={title}>{title}</p>
-    {items.map(({ label, hint, icon, onSelect }) => <button key={label} type="button" role="menuitem" tabIndex={-1} title={hint} onPointerMove={event => event.currentTarget.focus({ preventScroll: true })}
-      onClick={() => { onClose(); onSelect(); }}>{icon}{label}</button>)}
+    {items.map(({ label, hint, icon, apart, off, onSelect }) => <button key={label} type="button" role="menuitem" tabIndex={-1} className={apart ? 'is-apart' : undefined} aria-disabled={off || undefined} title={hint} onPointerMove={event => event.currentTarget.focus({ preventScroll: true })}
+      onClick={() => { if (off) return; onClose(); onSelect(); }}>{icon}{label}</button>)}
     {note && <p className="context-menu-note">{note}</p>}
   </div>, document.body);
 }

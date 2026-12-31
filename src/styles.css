@@ -61,6 +61,14 @@ svg { flex-shrink: 0; }
 .nav { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-radius: var(--radius); background: var(--panel); }
 .nav > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav:hover { background: var(--surface); }
+/* Where a dragged project would go. */
+.sidebar nav.is-dragging, .sidebar nav.is-dragging .nav { cursor: grabbing; }
+.sidebar nav .nav { position: relative; user-select: none; }
+.sidebar nav.is-dragging .nav:not([aria-current]) { background: var(--panel); }
+.nav.is-moving > * { opacity: .4; }
+.nav.is-before::before, .nav.is-after::before { content: ''; position: absolute; z-index: 1; left: 4px; right: 4px; height: 2px; border-radius: 1px; background: var(--accent); }
+.nav.is-before::before { top: -1px; }
+.nav.is-after::before { bottom: -1px; }
 .nav[aria-current] { background: var(--selection); color: var(--accent); font-weight: 600; }
 .sidebar-end { display: flex; align-items: center; gap: 4px; }
 .sidebar-end .button { flex: 1; }
